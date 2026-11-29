@@ -35,14 +35,33 @@ import {
     type CallExpression,
     type MemberExpression,
     type IndexExpression,
-    type AssignmentExpression, type NumberValue,
+    type AssignmentExpression,
+    type NumberValue,
     type StringValue,
     type BooleanValue,
-    type NativeFunctionValue, type RangeExpression, type SetValue, type RangeValue, type TryStatement, type MapValue,
-    type ImportStatement, type StructField, type ErrorValue, type NullValue, type MapLiteral, type ConditionalExpression,
+    type NativeFunctionValue,
+    type RangeExpression,
+    type SetValue,
+    type RangeValue,
+    type TryStatement,
+    type MapValue,
+    type ImportStatement,
+    type StructField,
+    type ErrorValue,
+    type NullValue,
+    type MapLiteral,
+    type ConditionalExpression,
     type WhenExpression,
 } from "@types";
-import {throw_exception, stringify_value, is_equal, FleurError, deep_copy, get_range_iteration, validate_range_step} from "@utils";
+import {
+    throw_exception,
+    stringify_value,
+    is_equal,
+    FleurError,
+    deep_copy,
+    get_range_iteration,
+    validate_range_step
+} from "@utils";
 import {setup_stdlib} from "./stdlib";
 import {setup_data_structures} from "./data-structures";
 import {setup_other_structs} from "./others";
@@ -402,11 +421,11 @@ const execute_struct_declaration = (stmt: StructDeclaration, env: Environment): 
     structs.set(stmt.identifier, stmt.fields);
 
     const struct_val: StructValue = {
-        type:       RuntimeValueType.Struct,
-        identifier: stmt.identifier,
-        properties: new Map<string, RuntimeValue>(),
-        methods:    new Map<string, FunctionValue>(),
-        fields: stmt.fields,
+        type:           RuntimeValueType.Struct,
+        identifier:     stmt.identifier,
+        properties:     new Map<string, RuntimeValue>(),
+        methods:        new Map<string, FunctionValue>(),
+        fields:         stmt.fields,
         is_declaration: true
     };
 
@@ -607,7 +626,7 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
     if (!node_fs.existsSync(target_path))
     {
         throw_exception({
-            type: "Runtime",
+            type:    "Runtime",
             message: `Module not found: ${stmt.source} (resolved to ${target_path})`
         });
     }
@@ -681,7 +700,7 @@ const bind_exports = (exports: Record<string, RuntimeValue>, type_aliases: Set<s
     }
 };
 
-export const create_global_env = (args: string[] = [], base_dir: string = process.cwd(),  aliases: Record<string, string> = {}): Environment =>
+export const create_global_env = (args: string[] = [], base_dir: string = process.cwd(), aliases: Record<string, string> = {}): Environment =>
 {
     const env = new Environment(undefined, base_dir, aliases);
     setup_stdlib(env, args);
@@ -707,96 +726,121 @@ const execute_while_statement = (stmt: WhileStatement, env: Environment): Runtim
     return last_result;
 };
 
+const evaluate_expr = (expr: Expression, env: Environment) =>
+{
+    switch (expr.type)
+    {
+        case NodeType.NumericLiteral:
+            return {type: RuntimeValueType.Number, value: (expr as NumericLiteral).value};
+        case NodeType.StringLiteral:
+            return {type: RuntimeValueType.String, value: (expr as StringLiteral).value};
+        case NodeType.BooleanLiteral:
+            return {type: RuntimeValueType.Boolean, value: (expr as BooleanLiteral).value};
+        case NodeType.NullLiteral:
+            return {type: RuntimeValueType.Null, value: null};
+        case NodeType.Identifier:
+            return env.lookup((expr as Identifier).name);
+        case NodeType.BinaryExpression:
+            return evaluate_binary_expression(expr as BinaryExpression, env);
+        case NodeType.ChainedComparisonExpression:
+            return evaluate_chained_comparison(expr as ChainedComparisonExpression, env);
+        case NodeType.UnaryExpression:
+            return evaluate_unary_expression(expr as UnaryExpression, env);
+        case NodeType.ArrayLiteral:
+            return {
+                type:     RuntimeValueType.Array,
+                elements: (expr as ArrayLiteral).elements.map(e => evaluate(e, env))
+            };
+        case NodeType.MapLiteral:
+            const map_expr = expr as MapLiteral;
+            const map_elements: { key: RuntimeValue; value: RuntimeValue }[] = [];
+            for (const entry of map_expr.entries)
+            {
+                const key = evaluate(entry.key, env);
+                const value = evaluate(entry.value, env);
+                map_elements.push({key, value});
+            }
+            return {
+                type:     RuntimeValueType.Map,
+                elements: map_elements
+            } as MapValue;
+        case NodeType.StructLiteral:
+            return evaluate_struct_literal(expr as StructLiteral, env);
+        case NodeType.CallExpression:
+            return evaluate_call_expression(expr as CallExpression, env);
+        case NodeType.MemberExpression:
+            return evaluate_member_expression(expr as MemberExpression, env);
+        case NodeType.StaticMemberExpression:
+            return evaluate_static_member_expression(expr as StaticMemberExpression, env);
+        case NodeType.IndexExpression:
+            return evaluate_index_expression(expr as IndexExpression, env);
+        case NodeType.AssignmentExpression:
+            return evaluate_assignment_expression(expr as AssignmentExpression, env);
+        case NodeType.ConditionalExpression:
+            const conditional_expr = expr as ConditionalExpression;
+            return is_truthy(evaluate(conditional_expr.condition, env))
+                ? evaluate(conditional_expr.consequent, env)
+                : evaluate(conditional_expr.alternate, env);
+        case NodeType.WhenExpression:
+            return evaluate_when_expression(expr as WhenExpression, env);
+        case NodeType.RangeExpression:
+        {
+            const range_expr = expr as RangeExpression;
+            const range: RangeValue = {
+                type:  RuntimeValueType.Range,
+                start: evaluate(range_expr.start, env),
+                end:   evaluate(range_expr.end, env)
+            };
+
+            if (range_expr.step)
+            {
+                const step = evaluate(range_expr.step, env);
+
+                if (step.type !== RuntimeValueType.Number)
+                {
+                    throw_exception({type: "Runtime", message: "Range step must be a number."});
+                }
+
+                validate_range_step(step as NumberValue, "Range");
+                range.step = {type: RuntimeValueType.Number, value: Math.abs((step as NumberValue).value)};
+            }
+
+            return range;
+        }
+        default:
+            throw_exception({
+                type:    "Runtime",
+                message: `Unknown expression type: ${(expr as any).type}`
+            });
+            return {type: RuntimeValueType.Null, value: null};
+    }
+}
+
 export const evaluate = (expr: Expression, env: Environment): RuntimeValue =>
 {
     try
     {
-        switch (expr.type)
+        const res = evaluate_expr(expr, env);
+
+        // those "middlewares" basically replace all the shitty JavaScript quirky null variants to just null
+
+        // undefined -> null
+        if (res === undefined)
         {
-            case NodeType.NumericLiteral:
-                return {type: RuntimeValueType.Number, value: (expr as NumericLiteral).value};
-            case NodeType.StringLiteral:
-                return {type: RuntimeValueType.String, value: (expr as StringLiteral).value};
-            case NodeType.BooleanLiteral:
-                return {type: RuntimeValueType.Boolean, value: (expr as BooleanLiteral).value};
-            case NodeType.NullLiteral:
-                return {type: RuntimeValueType.Null, value: null};
-            case NodeType.Identifier:
-                return env.lookup((expr as Identifier).name);
-            case NodeType.BinaryExpression:
-                return evaluate_binary_expression(expr as BinaryExpression, env);
-            case NodeType.ChainedComparisonExpression:
-                return evaluate_chained_comparison(expr as ChainedComparisonExpression, env);
-            case NodeType.UnaryExpression:
-                return evaluate_unary_expression(expr as UnaryExpression, env);
-            case NodeType.ArrayLiteral:
-                return {
-                    type:     RuntimeValueType.Array,
-                    elements: (expr as ArrayLiteral).elements.map(e => evaluate(e, env))
-                };
-            case NodeType.MapLiteral:
-                const map_expr = expr as MapLiteral;
-                const map_elements: { key: RuntimeValue; value: RuntimeValue }[] = [];
-                for (const entry of map_expr.entries)
-                {
-                    const key = evaluate(entry.key, env);
-                    const value = evaluate(entry.value, env);
-                    map_elements.push({key, value});
-                }
-                return {
-                    type:     RuntimeValueType.Map,
-                    elements: map_elements
-                } as MapValue;
-            case NodeType.StructLiteral:
-                return evaluate_struct_literal(expr as StructLiteral, env);
-            case NodeType.CallExpression:
-                return evaluate_call_expression(expr as CallExpression, env);
-            case NodeType.MemberExpression:
-                return evaluate_member_expression(expr as MemberExpression, env);
-            case NodeType.StaticMemberExpression:
-                return evaluate_static_member_expression(expr as StaticMemberExpression, env);
-            case NodeType.IndexExpression:
-                return evaluate_index_expression(expr as IndexExpression, env);
-            case NodeType.AssignmentExpression:
-                return evaluate_assignment_expression(expr as AssignmentExpression, env);
-            case NodeType.ConditionalExpression:
-                const conditional_expr = expr as ConditionalExpression;
-                return is_truthy(evaluate(conditional_expr.condition, env))
-                    ? evaluate(conditional_expr.consequent, env)
-                    : evaluate(conditional_expr.alternate, env);
-            case NodeType.WhenExpression:
-                return evaluate_when_expression(expr as WhenExpression, env);
-            case NodeType.RangeExpression:
-            {
-                const range_expr = expr as RangeExpression;
-                const range: RangeValue = {
-                    type:  RuntimeValueType.Range,
-                    start: evaluate(range_expr.start, env),
-                    end:   evaluate(range_expr.end, env)
-                };
-
-                if (range_expr.step)
-                {
-                    const step = evaluate(range_expr.step, env);
-
-                    if (step.type !== RuntimeValueType.Number)
-                    {
-                        throw_exception({type: "Runtime", message: "Range step must be a number."});
-                    }
-
-                    validate_range_step(step as NumberValue, "Range");
-                    range.step = {type: RuntimeValueType.Number, value: Math.abs((step as NumberValue).value)};
-                }
-
-                return range;
-            }
-            default:
-                throw_exception({
-                    type:    "Runtime",
-                    message: `Unknown expression type: ${(expr as any).type}`
-                });
-                return {type: RuntimeValueType.Null, value: null};
+            return {type: RuntimeValueType.Null, value: null};
         }
+
+        // NaN -> null
+        if (res.type === RuntimeValueType.Number && Number.isNaN((res as NumberValue).value))
+        {
+            return {type: RuntimeValueType.Null, value: null};
+        }
+        if (res.type === RuntimeValueType.Number && Number.isNaN((res as NumberValue).value))
+        {
+            return {type: RuntimeValueType.Null, value: null};
+        }
+        //@ts-ignore
+        return res;
     }
     catch (e)
     {
@@ -902,7 +946,10 @@ const evaluate_binary_expression = (expr: BinaryExpression, env: Environment): R
         case "*":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
             {
-                return {type: RuntimeValueType.Number, value: (left as NumberValue).value * (right as NumberValue).value} as NumberValue;
+                return {
+                    type:  RuntimeValueType.Number,
+                    value: (left as NumberValue).value * (right as NumberValue).value
+                } as NumberValue;
             }
             throw_exception({type: "Runtime", message: `Operator '*' can only be applied to numbers.`});
             return {type: RuntimeValueType.Null, value: null};
@@ -957,25 +1004,37 @@ const evaluate_binary_expression = (expr: BinaryExpression, env: Environment): R
 
         case "<":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
-                return {type: RuntimeValueType.Boolean, value: (left as NumberValue).value < (right as NumberValue).value} as BooleanValue;
+                return {
+                    type:  RuntimeValueType.Boolean,
+                    value: (left as NumberValue).value < (right as NumberValue).value
+                } as BooleanValue;
             throw_exception({type: "Runtime", message: `Operator '<' can only be applied to numbers.`});
             return {type: RuntimeValueType.Null, value: null};
 
         case "<=":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
-                return {type: RuntimeValueType.Boolean, value: (left as NumberValue).value <= (right as NumberValue).value} as BooleanValue;
+                return {
+                    type:  RuntimeValueType.Boolean,
+                    value: (left as NumberValue).value <= (right as NumberValue).value
+                } as BooleanValue;
             throw_exception({type: "Runtime", message: `Operator '<=' can only be applied to numbers.`});
             return {type: RuntimeValueType.Null, value: null};
 
         case ">":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
-                return {type: RuntimeValueType.Boolean, value: (left as NumberValue).value > (right as NumberValue).value} as BooleanValue;
+                return {
+                    type:  RuntimeValueType.Boolean,
+                    value: (left as NumberValue).value > (right as NumberValue).value
+                } as BooleanValue;
             throw_exception({type: "Runtime", message: `Operator '>' can only be applied to numbers.`});
             return {type: RuntimeValueType.Null, value: null};
 
         case ">=":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
-                return {type: RuntimeValueType.Boolean, value: (left as NumberValue).value >= (right as NumberValue).value} as BooleanValue;
+                return {
+                    type:  RuntimeValueType.Boolean,
+                    value: (left as NumberValue).value >= (right as NumberValue).value
+                } as BooleanValue;
             throw_exception({type: "Runtime", message: `Operator '>=' can only be applied to numbers.`});
             return {type: RuntimeValueType.Null, value: null};
 
@@ -1177,10 +1236,10 @@ const evaluate_struct_literal = (expr: StructLiteral, env: Environment): Runtime
     }
 
     return {
-        type:       RuntimeValueType.Struct,
-        identifier: expr.identifier,
+        type:           RuntimeValueType.Struct,
+        identifier:     expr.identifier,
         properties,
-        methods:    (env.lookup(expr.identifier) as StructValue).methods, // <-- CHANGE: Inherit from declaration
+        methods:        (env.lookup(expr.identifier) as StructValue).methods, // <-- CHANGE: Inherit from declaration
         is_declaration: false
     } as StructValue;
 };
