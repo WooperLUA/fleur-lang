@@ -8,8 +8,8 @@ const factorial = func(n: Number)
         else => n * factorial(n - 1);
     };
 
-const reverse_arr = func(arr: Array, r_arr: Array = [])
-    when arr {
-        [] => r_arr;
-        else => reverse_arr(arr, r_arr::add(arr::pop()));
+const reverse_arr = func(arr: Array, idx: Number = arr::length() - 1, r_arr: Array = [])
+    when idx {
+        idx < 0 => r_arr;
+        else => reverse_arr(arr, idx - 1, r_arr::add(arr[idx]));
     };

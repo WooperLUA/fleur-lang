@@ -4,7 +4,7 @@ import {io} from "./src/io";
 import {math} from "./src/math";
 import {time} from "./src/time";
 import {str} from "./src/str";
-import {type} from "./src/type.ts";
+import {types} from "./src/types.ts";
 import {file} from "./src/file.ts";
 import {encoding} from "./src/encoding.ts";
 import {os} from "./src/os.ts";
@@ -26,7 +26,7 @@ export const setup_stdlib = (env: Environment, args: string[] = []) =>
         args_val.elements = args.map(arg => ({type: RuntimeValueType.String, value: arg}));
     }
 
-    env.declare("type", type, true);
+    env.declare("types", types, true);
     env.declare("io", io, true);
     env.declare("math", math, true);
     env.declare("str", str, true);

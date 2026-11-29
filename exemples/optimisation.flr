@@ -41,7 +41,7 @@ func hot_branch(x: Number): Number
 func hot_string(i: Number): Number
 {
     const base = "fleur" + "-" + "bench" + "-" + "label";
-    return str::length(base + ":" + type::string(i));
+    return str::length(base + ":" + types::string(i));
 }
 
 func bench(name: String, f: Function, n: Number): Number
@@ -51,7 +51,7 @@ func bench(name: String, f: Function, n: Number): Number
     for i in 0..n - 1
         acc += f(i);
     const elapsed = time::now() - start;
-    io::print("  " + name + ": " + type::string(elapsed) + "ms  (checksum " + type::string(acc) + ")");
+    io::print("  " + name + ": " + types::string(elapsed) + "ms  (checksum " + types::string(acc) + ")");
     return elapsed;
 }
 
@@ -59,4 +59,4 @@ io::print("--- internal timings ---");
 const t1 = bench("arith ", func(i) hot_arith(i), N_HOT);
 const t2 = bench("branch", func(i) hot_branch(i), N_BRANCH);
 const t3 = bench("string", func(i) hot_string(i), N_STR);
-io::print("  total : " + type::string(t1 + t2 + t3) + "ms");
+io::print("  total : " + types::string(t1 + t2 + t3) + "ms");

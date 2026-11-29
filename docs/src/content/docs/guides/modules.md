@@ -7,7 +7,7 @@ fleur allows you to split your code into multiple files using a simple module sy
 
 ## Exporting
 
-To make a variable, function, or struct available to other files, use the `pub` keyword.
+To make a variable, function, struct, or type alias available to other files, use the `pub` keyword.
 
 ```flr
 // math_utils.flr
@@ -18,6 +18,8 @@ pub func square(x) {
 }
 
 pub struct Point { x, y }
+
+pub type Numeric = Number or Boolean;
 ```
 
 ## Importing

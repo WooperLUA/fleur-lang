@@ -169,13 +169,13 @@ LazyList::string()
     {
         const val = lazy_unwrap(this.list[i]);
 
-        if type::of(val) == "Struct"
+        if types::of(val) == "Struct"
         {
             if reflect::identifier(val) == "LazyList"
                 s += val::string();
         }
         else
-            s += type::string(val);
+            s += types::string(val);
 
         i += 1;
         if i < len

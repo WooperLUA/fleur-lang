@@ -79,7 +79,7 @@ const main = async () =>
                     const bytes = await file.text();
                     source_text = bytes;
                     const tokens = tokenize(bytes);
-                    const parser = new Parser(tokens);
+                    const parser = new Parser(tokens, {base_dir: current_dir, aliases, file_path: absolute_path});
                     const ast = parser.parse();
                     
                     if (should_show_ast)

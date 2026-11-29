@@ -11,7 +11,7 @@ LinkedListNode::new(head, tail: LinkedListNode or Null = null)
 
 LinkedListNode::string()
 {
-    var s = type::string(this.head);
+    var s = types::string(this.head);
     if this.tail != null
         s += " -> ";
     return s;

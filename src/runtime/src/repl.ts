@@ -33,6 +33,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
     const file_path = file?.name ? node_path.resolve(file.name) : null;
     const base_dir = file_path ? node_path.dirname(file_path) : process.cwd();
     let env = create_global_env([], base_dir, aliases);
+    const type_aliases = new Map<string, string[]>();
 
     console.clear();
     console.log("\x1b[33m\x1b[1mFleur REPL\x1b[0m");
@@ -47,7 +48,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
         {
             source = await Bun.file(file_path).text();
             const tokens = tokenize(source);
-            const parser = new Parser(tokens);
+            const parser = new Parser(tokens, {base_dir, aliases, file_path, type_aliases});
             const ast = parser.parse();
 
             // Let runtime errors point at the loaded file while it executes.
@@ -176,7 +177,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
             try
             {
                 const tokens = tokenize(line);
-                const parser = new Parser(tokens);
+                const parser = new Parser(tokens, {base_dir, aliases, type_aliases});
                 const ast = parser.parse();
                 const result = interpret(ast, env);
 

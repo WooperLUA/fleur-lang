@@ -217,6 +217,8 @@ const execute = (stmt: Statement, env: Environment): RuntimeValue =>
                 return execute_method_declaration(stmt as MethodDeclaration, env);
             case NodeType.StructDeclaration:
                 return execute_struct_declaration(stmt as StructDeclaration, env);
+            case NodeType.TypeAliasDeclaration:
+                return {type: RuntimeValueType.Null, value: null};
             case NodeType.IfStatement:
                 return execute_if_statement(stmt as IfStatement, env);
             case NodeType.WhenStatement:
@@ -564,6 +566,7 @@ const execute_try_statement = (stmt: TryStatement, env: Environment): RuntimeVal
 };
 
 const moduleCache = new Map<string, Record<string, RuntimeValue>>();
+const moduleTypeAliases = new Map<string, Set<string>>();
 
 const execute_import_statement = (stmt: ImportStatement, env: Environment): RuntimeValue =>
 {
@@ -595,7 +598,7 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
     if (moduleCache.has(target_path))
     {
         const cached_exports = moduleCache.get(target_path)!;
-        bind_exports(cached_exports, stmt.specifiers, env, stmt.source);
+        bind_exports(cached_exports, moduleTypeAliases.get(target_path) ?? new Set(), stmt.specifiers, env, stmt.source);
         return {type: RuntimeValueType.Null, value: null};
     }
 
@@ -615,7 +618,7 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
     try
     {
         const tokens = tokenize(code);
-        ast = new Parser(tokens).parse();
+        ast = new Parser(tokens, {base_dir: target_dir, aliases: env.aliases, file_path: target_path}).parse();
     }
     catch (e)
     {
@@ -638,8 +641,14 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
     interpret(ast, module_env);
 
     const exports: Record<string, RuntimeValue> = {};
+    const type_aliases = new Set<string>();
     for (const s of ast.body)
     {
+        if (s.type === NodeType.TypeAliasDeclaration)
+        {
+            if (s.is_pub) type_aliases.add(s.identifier);
+            continue;
+        }
         if ((s as any).is_pub && 'identifier' in s)
         {
             const name = (s as any).identifier;
@@ -647,21 +656,28 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
         }
     }
 
+    moduleTypeAliases.set(target_path, type_aliases);
     moduleCache.set(target_path, exports);
-    bind_exports(exports, stmt.specifiers, env, stmt.source);
+    bind_exports(exports, type_aliases, stmt.specifiers, env, stmt.source);
 
     return {type: RuntimeValueType.Null, value: null};
 };
 
-const bind_exports = (exports: Record<string, RuntimeValue>, specifiers: string[], env: Environment, source: string) =>
+const bind_exports = (exports: Record<string, RuntimeValue>, type_aliases: Set<string>, specifiers: string[], env: Environment, source: string) =>
 {
     for (const name of specifiers)
     {
-        if (!(name in exports))
+        if (name in exports)
         {
-            throw_exception({type: "Runtime", message: `Module '${source}' does not export '${name}'.`});
+            env.declare(name, exports[name]!, true);
+            continue;
         }
-        env.declare(name, exports[name]!, true);
+        if (type_aliases.has(name))
+        {
+            // Type aliases are expanded by the parser and have no runtime value.
+            continue;
+        }
+        throw_exception({type: "Runtime", message: `Module '${source}' does not export '${name}'.`});
     }
 };
 

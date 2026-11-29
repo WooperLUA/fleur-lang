@@ -42,11 +42,27 @@ import {
     type TryStatement,
     type ImportStatement,
     type TypeAnnotation,
+    type TypeAliasDeclaration,
     type Parameter,
     type StructField, type BreakStatement, type ContinueStatement, type MapLiteral, type MapEntry
 } from "@types";
 import {throw_exception} from "@utils";
 import {format_token_suggestions, is_similar_token, suggest_tokens, token_lexeme} from "./suggestions";
+import {tokenize} from "./lexer";
+import * as node_fs from "node:fs";
+import * as node_path from "node:path";
+
+export type ParserOptions = {
+    base_dir?: string;
+    aliases?: Record<string, string>;
+    file_path?: string;
+    type_aliases?: Map<string, string[]>;
+};
+
+// Parsed modules only expose their public type aliases, so a module is parsed
+// at most once even when several files import it.
+const module_type_alias_cache = new Map<string, Record<string, string[]>>();
+const module_type_alias_in_progress = new Set<string>();
 
 export class Parser
 {
@@ -59,9 +75,18 @@ export class Parser
     private block_stack: Statement[][] = [];
     private top_level_hoists: Statement[] = [];
 
-    constructor(tokens: Token<any>[])
+    private readonly base_dir: string;
+    private readonly aliases: Record<string, string>;
+    private readonly file_path?: string;
+    private readonly alias_definitions: Map<string, string[]>;
+
+    constructor(tokens: Token<any>[], options: ParserOptions = {})
     {
         this.tokens = tokens;
+        this.base_dir = options.base_dir ?? process.cwd();
+        this.aliases = options.aliases ?? {};
+        this.file_path = options.file_path;
+        this.alias_definitions = options.type_aliases ?? new Map();
     }
 
     private peek(): Token<any>
@@ -149,6 +174,17 @@ export class Parser
         const body: Statement[] = [];
         const startToken = this.peek();
         this.top_level_hoists = [];
+
+        if (this.file_path) module_type_alias_in_progress.add(this.file_path);
+        try
+        {
+            this.prescan_type_aliases_and_imports();
+        }
+        finally
+        {
+            if (this.file_path) module_type_alias_in_progress.delete(this.file_path);
+        }
+
         while (this.peek().kind !== TokenKind.EOF)
         {
             body.push(this.parse_statement());
@@ -160,6 +196,246 @@ export class Parser
         };
     }
 
+    // ── Type Aliases ─────────────────────────────────────────────────
+
+    private type_alias_start_index(index: number): number | null
+    {
+        let cursor = index;
+        if (this.tokens[cursor]?.kind === TokenKind.K_PUB) cursor++;
+
+        const type_token = this.tokens[cursor];
+        const name_token = this.tokens[cursor + 1];
+        const assign_token = this.tokens[cursor + 2];
+
+        if (type_token?.kind === TokenKind.IDENTIFIER && type_token.value === "type" &&
+            name_token?.kind === TokenKind.IDENTIFIER &&
+            assign_token?.kind === TokenKind.ASSIGN)
+        {
+            return cursor;
+        }
+        return null;
+    }
+
+    private is_type_alias_declaration(): boolean
+    {
+        return this.type_alias_start_index(this.pos) !== null;
+    }
+
+    private register_alias(name: string, names: string[]): void
+    {
+        this.alias_definitions.set(name, names);
+    }
+
+    private expand_type_names(names: string[], token?: Token<any>): string[]
+    {
+        const expanded: string[] = [];
+        const seen = new Set<string>();
+        const resolving = new Set<string>();
+
+        const visit = (name: string): void =>
+        {
+            const definition = this.alias_definitions.get(name);
+            if (definition === undefined)
+            {
+                if (!seen.has(name))
+                {
+                    seen.add(name);
+                    expanded.push(name);
+                }
+                return;
+            }
+
+            if (resolving.has(name))
+            {
+                return throw_exception({
+                    type:    "Parser",
+                    message: `Circular type alias '${name}'.`,
+                    line:    token?.line,
+                    column:  token?.column
+                });
+            }
+
+            resolving.add(name);
+            for (const part of definition)
+            {
+                visit(part);
+            }
+            resolving.delete(name);
+        };
+
+        for (const name of names)
+        {
+            visit(name);
+        }
+        return expanded;
+    }
+
+    private resolve_module_path(source: string): string
+    {
+        let resolved = source;
+        let matched_alias = "";
+        let matched_target = "";
+
+        for (const [alias, target] of Object.entries(this.aliases))
+        {
+            if (source === alias || source.startsWith(alias + "/"))
+            {
+                if (alias.length > matched_alias.length)
+                {
+                    matched_alias = alias;
+                    matched_target = target;
+                }
+            }
+        }
+
+        if (matched_alias)
+        {
+            resolved = source.replace(matched_alias, matched_target);
+        }
+
+        return node_path.resolve(this.base_dir, resolved);
+    }
+
+    private load_module_type_aliases(source: string): Record<string, string[]>
+    {
+        const target_path = this.resolve_module_path(source);
+        const cached = module_type_alias_cache.get(target_path);
+        if (cached) return cached;
+
+        // A cycle while loading aliases must not recurse forever. The runtime
+        // module cache reports the real error, so an empty set is fine here.
+        if (module_type_alias_in_progress.has(target_path)) return {};
+
+        module_type_alias_in_progress.add(target_path);
+        module_type_alias_cache.set(target_path, {});
+
+        try
+        {
+            if (!node_fs.existsSync(target_path)) return {};
+
+            const code = node_fs.readFileSync(target_path, "utf-8");
+            const parser = new Parser(tokenize(code), {
+                base_dir:  node_path.dirname(target_path),
+                aliases:   this.aliases,
+                file_path: target_path
+            });
+            const ast = parser.parse();
+
+            const aliases: Record<string, string[]> = {};
+            for (const stmt of ast.body)
+            {
+                if (stmt.type === NodeType.TypeAliasDeclaration && stmt.is_pub)
+                {
+                    aliases[stmt.identifier] = stmt.value.names;
+                }
+            }
+
+            module_type_alias_cache.set(target_path, aliases);
+            return aliases;
+        }
+        catch
+        {
+            // Let the runtime parse the module again and report any real error
+            // with the correct source file attached.
+            return {};
+        }
+        finally
+        {
+            module_type_alias_in_progress.delete(target_path);
+        }
+    }
+
+    private register_imported_aliases(specifiers: string[], source: string): void
+    {
+        const exported = this.load_module_type_aliases(source);
+        for (const name of specifiers)
+        {
+            const names = exported[name];
+            if (names)
+            {
+                this.register_alias(name, names);
+            }
+        }
+    }
+
+    private prescan_import(index: number): number
+    {
+        let cursor = index + 1;
+        if (this.tokens[cursor]?.kind !== TokenKind.LBRACKET) return index;
+        cursor++;
+
+        const specifiers: string[] = [];
+        while (this.tokens[cursor] && this.tokens[cursor]!.kind !== TokenKind.RBRACKET)
+        {
+            if (this.tokens[cursor]!.kind === TokenKind.IDENTIFIER)
+            {
+                specifiers.push(this.tokens[cursor]!.value);
+            }
+            cursor++;
+        }
+
+        if (this.tokens[cursor]?.kind !== TokenKind.RBRACKET) return index;
+        cursor++;
+        if (this.tokens[cursor]?.kind !== TokenKind.K_IN) return index;
+        cursor++;
+        if (this.tokens[cursor]?.kind !== TokenKind.STRING) return index;
+
+        const source = this.tokens[cursor]!.value.slice(1, -1);
+        this.register_imported_aliases(specifiers, source);
+        cursor++;
+
+        return this.tokens[cursor]?.kind === TokenKind.SEMICOLON ? cursor : cursor - 1;
+    }
+
+    private prescan_type_aliases_and_imports(): void
+    {
+        let depth = 0;
+        for (let i = 0; i < this.tokens.length; i++)
+        {
+            const token = this.tokens[i]!;
+
+            if (token.kind === TokenKind.LBRACE)
+            {
+                depth++;
+                continue;
+            }
+            if (token.kind === TokenKind.RBRACE)
+            {
+                if (depth > 0) depth--;
+                continue;
+            }
+            if (depth !== 0) continue;
+
+            if (token.kind === TokenKind.K_IMPORT)
+            {
+                i = this.prescan_import(i);
+                continue;
+            }
+
+            const type_index = this.type_alias_start_index(i);
+            if (type_index === null) continue;
+
+            const name = this.tokens[type_index + 1]!.value;
+            const names: string[] = [];
+            let cursor = type_index + 3;
+
+            while (this.tokens[cursor]?.kind === TokenKind.IDENTIFIER)
+            {
+                names.push(this.tokens[cursor]!.value);
+                cursor++;
+                if (this.tokens[cursor]?.kind !== TokenKind.OR) break;
+                cursor++;
+            }
+
+            if (names.length > 0)
+            {
+                this.register_alias(name, names);
+            }
+            if (this.tokens[cursor]?.kind === TokenKind.SEMICOLON) cursor++;
+            i = cursor - 1;
+        }
+    }
+
     // ── Statements ───────────────────────────────────────────────────
 
     private parse_statement(): Statement
@@ -168,6 +444,7 @@ export class Parser
         if (this.peek().kind === TokenKind.K_PUB)
         {
             const next = this.tokens[this.pos + 1]?.kind;
+            if (this.is_type_alias_declaration()) return this.parse_type_alias_declaration();
             if (next === TokenKind.K_VAR || next === TokenKind.K_CONST) return this.parse_variable_declaration();
             if (next === TokenKind.K_FUNC) return this.parse_function_declaration();
             if (next === TokenKind.K_PROC) return this.parse_procedure_declaration();
@@ -215,6 +492,10 @@ export class Parser
             case TokenKind.LBRACE:
                 return this.parse_block_statement();
             case TokenKind.IDENTIFIER:
+                if (this.is_type_alias_declaration())
+                {
+                    return this.parse_type_alias_declaration();
+                }
                 if (this.pos + 1 < this.tokens.length && this.tokens[this.pos + 1]?.kind === TokenKind.DOUBLE_COLON)
                 {
                     let offset = 2; // skip IDENTIFIER and ::
@@ -472,6 +753,32 @@ export class Parser
             ...this.loc(startToken),
             identifier,
             fields,
+            is_pub
+        };
+    }
+
+    private parse_type_alias_declaration(): TypeAliasDeclaration
+    {
+        const startToken = this.peek();
+        const is_pub = this.match(TokenKind.K_PUB);
+        this.eat(); // type
+        const identifier = this.expect(TokenKind.IDENTIFIER, "Expected type alias name").value;
+        this.expect(TokenKind.ASSIGN, "Expected '=' after type alias name");
+
+        const names = this.parse_type_names("Expected type name in type alias");
+        this.expect(TokenKind.SEMICOLON, "Expected ';' after type alias declaration");
+
+        this.register_alias(identifier, names);
+
+        return {
+            type: NodeType.TypeAliasDeclaration,
+            ...this.loc(startToken),
+            identifier,
+            value: {
+                type: NodeType.TypeAnnotation,
+                ...this.loc(startToken),
+                names: this.expand_type_names(names, startToken)
+            },
             is_pub
         };
     }
@@ -825,6 +1132,8 @@ export class Parser
         const source_token = this.expect(TokenKind.STRING, "Expected module path string");
         const source = source_token.value.slice(1, -1); // Remove quotes
         this.expect(TokenKind.SEMICOLON, "Expected ';' after import statement");
+
+        this.register_imported_aliases(specifiers, source);
 
         return {
             type: NodeType.ImportStatement,
@@ -1602,23 +1911,30 @@ export class Parser
 
     // ── Type Annotations & Parameters ────────────────────────────────
 
-    private parse_type_annotation(): TypeAnnotation
+    private parse_type_names(message: string): string[]
     {
-        const startToken = this.peek();
-        this.expect(TokenKind.COLON, "Expected ':' before type annotation");
-
         const names: string[] = [];
-        names.push(this.expect(TokenKind.IDENTIFIER, "Expected type name after ':'").value);
+        names.push(this.expect(TokenKind.IDENTIFIER, message).value);
 
         while (this.match(TokenKind.OR))
         {
             names.push(this.expect(TokenKind.IDENTIFIER, "Expected type name after 'or'").value);
         }
 
+        return names;
+    }
+
+    private parse_type_annotation(): TypeAnnotation
+    {
+        const startToken = this.peek();
+        this.expect(TokenKind.COLON, "Expected ':' before type annotation");
+
+        const names = this.parse_type_names("Expected type name after ':'");
+
         return {
             type: NodeType.TypeAnnotation,
             ...this.loc(startToken),
-            names: names
+            names: this.expand_type_names(names, startToken)
         } as TypeAnnotation;
     }
 

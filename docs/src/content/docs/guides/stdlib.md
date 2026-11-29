@@ -32,6 +32,6 @@ const s = math::sqrt(9); // sqrt is a method (a function)
 - [**`test`**](./test/): Test-related utilities.
 - [**`time`**](./time/): Time-related utilities.
 - [**`tui`**](./tui/): Double-buffered Terminal User Interface engine.
-- [**`type`**](./type/): Type checking and explicit conversion.
+- [**`types`**](./types/): Type checking and explicit conversion.
 - [**`yaml`**](./yaml/): YAML parser and stringifier.
 

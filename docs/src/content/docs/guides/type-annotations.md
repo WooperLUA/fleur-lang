@@ -69,3 +69,37 @@ By using the `or` operator, you can specify that a value is either a type or ano
 const numb_or_str: Number or String = 6; // or "6"
 ```
 
+### Type Aliases
+
+Use `type` to give a name to an existing type or union. Aliases are expanded by the parser wherever they are used, so they cost nothing at runtime.
+
+```flr
+type Callable = Function or Procedure or NativeFunction;
+type Identifier = Number or String;
+
+const callback: Callable = func() => io::print("called");
+const id: Identifier = "user-42";
+```
+
+An alias can reference aliases declared later in the same file. Circular aliases are reported as parser errors.
+
+```flr
+type Response = Success or Failure;
+type Success = Number;
+type Failure = String;
+```
+
+Add `pub` to make an alias available to other files. Import it like any other public declaration.
+
+```flr
+// types.flr
+pub type Callable = Function or Procedure or NativeFunction;
+```
+
+```flr
+// main.flr
+import [Callable] in "./types.flr";
+
+const callback: Callable = func() => io::print("called");
+```
+

@@ -105,7 +105,7 @@ FixedArray::string()
     for i in 0..this.size - 1
     {
         if this.initialized[i]
-            parts::add(type::string(this.arr[i]));
+            parts::add(types::string(this.arr[i]));
         else
             parts::add("<uninitialized>");
     }

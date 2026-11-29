@@ -5,6 +5,7 @@ export enum NodeType
     FunctionDeclaration = "FunctionDeclaration",
     ProcedureDeclaration = "ProcedureDeclaration",
     StructDeclaration = "StructDeclaration",
+    TypeAliasDeclaration = "TypeAliasDeclaration",
     IfStatement = "IfStatement",
     WhenStatement = "WhenStatement",
     ForStatement = "ForStatement",
@@ -57,6 +58,7 @@ export type Statement =
     | ProcedureDeclaration
     | MethodDeclaration
     | StructDeclaration
+    | TypeAliasDeclaration
     | IfStatement
     | WhenStatement
     | ForStatement
@@ -125,6 +127,13 @@ export type StructDeclaration = Node & {
     type: NodeType.StructDeclaration;
     identifier: string;
     fields: StructField[];
+    is_pub: boolean;
+};
+
+export type TypeAliasDeclaration = Node & {
+    type: NodeType.TypeAliasDeclaration;
+    identifier: string;
+    value: TypeAnnotation;
     is_pub: boolean;
 };
 
