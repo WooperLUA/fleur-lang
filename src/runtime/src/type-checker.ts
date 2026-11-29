@@ -3,6 +3,8 @@ import {throw_exception} from "@utils";
 
 export const validate_runtime_type = (val: RuntimeValue, type_names: string[], context: string): void =>
 {
+    if (type_names.includes("Any")) return;
+
     const primitive_map: Record<string, RuntimeValueType> = {
         "Number":    RuntimeValueType.Number,
         "String":    RuntimeValueType.String,

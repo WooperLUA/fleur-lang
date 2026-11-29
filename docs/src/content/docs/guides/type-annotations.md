@@ -49,6 +49,23 @@ proc greet(name: String) {
 
 If a parameter type or the return type does not match the annotation, an error is thrown.
 
+### The `Any` Type
+
+The special `Any` type accepts any value, effectively disabling type checking for that variable or parameter. This is useful when you need maximum flexibility.
+
+:::note
+Use `Any` sparingly. It defeats the purpose of type annotations and can hide bugs.
+:::
+
+```flr
+const data: Any = 42;
+data = "now a string";  // OK
+data = [1, 2, 3];       // OK
+
+func log(value: Any) {
+    io::print(value);
+}
+
 ### Custom Types
 
 You can use your own structs as type annotations.
