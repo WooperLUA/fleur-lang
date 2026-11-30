@@ -65,7 +65,7 @@ export default defineConfig({
                                 {label: 'test', slug: 'guides/stdlib/test'},
                                 {label: 'time', slug: 'guides/stdlib/time'},
                                 {label: 'tui', slug: 'guides/stdlib/tui'},
-                                {label: 'type', slug: 'guides/stdlib/type'},
+                                {label: 'types', slug: 'guides/stdlib/types'},
                                 {label: 'yaml', slug: 'guides/stdlib/yaml'},
                             ]
                         },

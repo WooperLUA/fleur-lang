@@ -4,7 +4,7 @@
 const factorial = func(n: Number)
     when n {
         n < 0 => Error::new("n cant be negative", "factorial")::throw();
-        0 => 1;
+        0, 1 => 1;
         else => n * factorial(n - 1);
     };
 
