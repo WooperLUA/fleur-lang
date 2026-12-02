@@ -647,6 +647,59 @@ export const array: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "shuffle",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 1, "<array>::shuffle");
+                               check_arg_type(args[0]!, RuntimeValueType.Array, "<array>::shuffle");
+                               check_mutability(args[0]!, "<array>::shuffle", "Use ::shuffled for immutable arrays");
+
+                               const arr = args[0] as ArrayValue;
+
+                               for (let i = arr.elements.length - 1; i > 0; i--)
+                               {
+                                   const j = Math.floor(Math.random() * (i + 1));
+                                   const tmp = arr.elements[i]!;
+                                   arr.elements[i] = arr.elements[j]!;
+                                   arr.elements[j] = tmp;
+                               }
+
+                               return arr;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
+            "shuffled",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 1, "<array>::shuffled");
+                               check_arg_type(args[0]!, RuntimeValueType.Array, "<array>::shuffled");
+
+                               const arr = args[0] as ArrayValue;
+                               const elements = [...arr.elements];
+
+                               for (let i = elements.length - 1; i > 0; i--)
+                               {
+                                   const j = Math.floor(Math.random() * (i + 1));
+                                   const tmp = elements[i]!;
+                                   elements[i] = elements[j]!;
+                                   elements[j] = tmp;
+                               }
+
+                               return {
+                                   type:     RuntimeValueType.Array,
+                                   elements: elements,
+                               } as ArrayValue;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
             "group",
             {
                 type:      RuntimeValueType.NativeFunction,

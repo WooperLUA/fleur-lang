@@ -1,0 +1,14 @@
+func is_sorted(arr: Array)
+{
+    for i in 0..arr::length()-2
+        if arr[i] > arr[i + 1]
+            return false;
+    return true;
+}
+
+func bogo_sort(arr: Array)
+    return when arr 
+    {
+        is_sorted(arr) => arr;
+        else => bogo_sort(reflect::clone(arr)::shuffle());
+    };

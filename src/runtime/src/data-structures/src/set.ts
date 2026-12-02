@@ -645,6 +645,59 @@ export const set: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "shuffle",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 1, "<set>::shuffle");
+                               check_arg_type(args[0]!, RuntimeValueType.Set, "<set>::shuffle");
+                               check_mutability(args[0]!, "<set>::shuffle", "Use ::shuffled for immutable sets");
+
+                               const set = args[0] as SetValue;
+
+                               for (let i = set.elements.length - 1; i > 0; i--)
+                               {
+                                   const j = Math.floor(Math.random() * (i + 1));
+                                   const tmp = set.elements[i]!;
+                                   set.elements[i] = set.elements[j]!;
+                                   set.elements[j] = tmp;
+                               }
+
+                               return set;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
+            "shuffled",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 1, "<set>::shuffled");
+                               check_arg_type(args[0]!, RuntimeValueType.Set, "<set>::shuffled");
+
+                               const set = args[0] as SetValue;
+                               const elements = [...set.elements];
+
+                               for (let i = elements.length - 1; i > 0; i--)
+                               {
+                                   const j = Math.floor(Math.random() * (i + 1));
+                                   const tmp = elements[i]!;
+                                   elements[i] = elements[j]!;
+                                   elements[j] = tmp;
+                               }
+
+                               return {
+                                   type:     RuntimeValueType.Set,
+                                   elements: elements,
+                               } as SetValue;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
             "group",
             {
                 type:      RuntimeValueType.NativeFunction,
