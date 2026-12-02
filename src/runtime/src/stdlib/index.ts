@@ -7,7 +7,7 @@ import {str} from "./src/str";
 import {types} from "./src/types.ts";
 import {file} from "./src/file.ts";
 import {encoding} from "./src/encoding.ts";
-import {os} from "./src/os.ts";
+import {os, sync_cwd} from "./src/os.ts";
 import {reflect} from "./src/reflect.ts";
 import {regex} from "./src/regex.ts";
 import {crypto} from "./src/crypto.ts";
@@ -20,6 +20,8 @@ import {yaml} from "./src/yaml.ts";
 
 export const setup_stdlib = (env: Environment, args: string[] = []) =>
 {
+    sync_cwd();
+
     const args_val = io.properties.get("args") as any;
     if (args_val)
     {

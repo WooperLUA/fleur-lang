@@ -32,6 +32,10 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
 {
     const file_path = file?.name ? node_path.resolve(file.name) : null;
     const base_dir = file_path ? node_path.dirname(file_path) : process.cwd();
+
+    // Resolve relative paths from the loaded file's directory, matching `fleur run`.
+    if (file_path) process.chdir(base_dir);
+
     let env = create_global_env([], base_dir, aliases);
     const type_aliases = new Map<string, string[]>();
 

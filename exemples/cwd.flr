@@ -1,0 +1,3 @@
+io::print(os.cwd);
+os::change_cwd("./fenv");
+io::print(os.cwd);

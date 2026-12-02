@@ -10,7 +10,17 @@ import {check_arg_type, check_args_length, throw_exception,} from "@utils";
 
 import * as node_os from "node:os";
 import {execSync} from "node:child_process";
+import fs from "node:fs";
 
+const cwd: StringValue = {
+    type:  RuntimeValueType.String,
+    value: process.cwd(),
+};
+
+export const sync_cwd = () =>
+{
+    cwd.value = process.cwd();
+};
 
 export const os: StructValue = {
     type:       RuntimeValueType.Struct,
@@ -26,24 +36,21 @@ export const os: StructValue = {
         [
             "homedir",
             {
-                type: RuntimeValueType.String,
+                type:  RuntimeValueType.String,
                 value: node_os.homedir()
             },
         ],
         [
             "cwd",
-            {
-                type: RuntimeValueType.String,
-                value : process.cwd()
-            }
+            cwd
         ],
         [
             "env",
             {
-                type: RuntimeValueType.Struct,
-                identifier: "os_env",
-                properties : new Map<string, RuntimeValue>([]),
-                methods:    new Map<string, any>([
+                type:         RuntimeValueType.Struct,
+                identifier:   "os_env",
+                properties:   new Map<string, RuntimeValue>([]),
+                methods:      new Map<string, any>([
                     [
                         "get",
                         {
@@ -79,7 +86,7 @@ export const os: StructValue = {
                         } as NativeFunctionValue,
                     ],
                 ]),
-                is_immutable  : true,
+                is_immutable: true,
             }
         ]
     ]),
@@ -125,5 +132,41 @@ export const os: StructValue = {
                       },
             } as NativeFunctionValue,
         ],
+        [
+            "change_cwd",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "os::change_cwd");
+                          check_arg_type(args[0]!, RuntimeValueType.String, "os:change_cwd");
+                          const path = (args[0] as StringValue).value;
+
+                          try
+                          {
+                              if (!fs.existsSync(path))
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot change working directory to '${path}': Directory does not exist.`
+                                  });
+                              }
+                              process.chdir(path);
+                              sync_cwd();
+                              return {type: RuntimeValueType.Null, value: null};
+                          }
+                          catch (e: any)
+                          {
+                              if (e.name === "FleurError") throw e;
+
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `Failed to change working directory to '${path}': ${e.message}`
+                              });
+                              return {type: RuntimeValueType.Null, value: null};
+                          }
+                      }
+            }
+        ]
     ]),
 };

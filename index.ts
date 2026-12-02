@@ -25,7 +25,7 @@ const main = async () =>
                 const path = args[1];
                 const absolute_path = node_path.resolve(path);
                 const current_dir = node_path.dirname(absolute_path);
-                const file = Bun.file(path);
+                const file = Bun.file(absolute_path);
 
                 if (!await file.exists()) return throw_exception({
                     type:     "InvalidArgument",
@@ -37,6 +37,10 @@ const main = async () =>
                     type:    "InvalidArgument",
                     message: "You must provide a file with the '.flr' extension.",
                 });
+
+                // Run relative paths (files, os::change_cwd, ...) from the script's
+                // directory instead of wherever the fleur executable was launched.
+                process.chdir(current_dir);
 
                 let should_optimize = false;
                 let should_show_ast = false;
