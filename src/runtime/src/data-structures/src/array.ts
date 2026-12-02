@@ -700,6 +700,70 @@ export const array: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "split",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 2, "<array>::split");
+                               check_arg_type(args[0]!, RuntimeValueType.Array, "<array>::split");
+                               check_arg_type(args[1]!, RuntimeValueType.Number, "<array>::split");
+                               check_mutability(args[0]!, "<array>::split", "Use ::splitted for immutable arrays");
+
+                               const arr = args[0] as ArrayValue;
+                               let index = Math.trunc((args[1] as NumberValue).value);
+                               if (index < 0) index += arr.elements.length;
+                               index = Math.max(0, Math.min(index, arr.elements.length));
+
+                               arr.elements = [
+                                   {
+                                       type:     RuntimeValueType.Array,
+                                       elements: arr.elements.slice(0, index),
+                                   } as ArrayValue,
+                                   {
+                                       type:     RuntimeValueType.Array,
+                                       elements: arr.elements.slice(index),
+                                   } as ArrayValue,
+                               ];
+
+                               return arr;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
+            "splitted",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 2, "<array>::splitted");
+                               check_arg_type(args[0]!, RuntimeValueType.Array, "<array>::splitted");
+                               check_arg_type(args[1]!, RuntimeValueType.Number, "<array>::splitted");
+
+                               const arr = args[0] as ArrayValue;
+                               let index = Math.trunc((args[1] as NumberValue).value);
+                               if (index < 0) index += arr.elements.length;
+                               index = Math.max(0, Math.min(index, arr.elements.length));
+
+                               return {
+                                   type:     RuntimeValueType.Array,
+                                   elements: [
+                                       {
+                                           type:     RuntimeValueType.Array,
+                                           elements: arr.elements.slice(0, index),
+                                       } as ArrayValue,
+                                       {
+                                           type:     RuntimeValueType.Array,
+                                           elements: arr.elements.slice(index),
+                                       } as ArrayValue,
+                                   ],
+                               } as ArrayValue;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
             "group",
             {
                 type:      RuntimeValueType.NativeFunction,

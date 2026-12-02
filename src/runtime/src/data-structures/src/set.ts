@@ -698,6 +698,70 @@ export const set: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "split",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 2, "<set>::split");
+                               check_arg_type(args[0]!, RuntimeValueType.Set, "<set>::split");
+                               check_arg_type(args[1]!, RuntimeValueType.Number, "<set>::split");
+                               check_mutability(args[0]!, "<set>::split", "Use ::splitted for immutable sets");
+
+                               const set = args[0] as SetValue;
+                               let index = Math.trunc((args[1] as NumberValue).value);
+                               if (index < 0) index += set.elements.length;
+                               index = Math.max(0, Math.min(index, set.elements.length));
+
+                               set.elements = [
+                                   {
+                                       type:     RuntimeValueType.Set,
+                                       elements: set.elements.slice(0, index),
+                                   } as SetValue,
+                                   {
+                                       type:     RuntimeValueType.Set,
+                                       elements: set.elements.slice(index),
+                                   } as SetValue,
+                               ];
+
+                               return set;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
+            "splitted",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 2, "<set>::splitted");
+                               check_arg_type(args[0]!, RuntimeValueType.Set, "<set>::splitted");
+                               check_arg_type(args[1]!, RuntimeValueType.Number, "<set>::splitted");
+
+                               const set = args[0] as SetValue;
+                               let index = Math.trunc((args[1] as NumberValue).value);
+                               if (index < 0) index += set.elements.length;
+                               index = Math.max(0, Math.min(index, set.elements.length));
+
+                               return {
+                                   type:     RuntimeValueType.Set,
+                                   elements: [
+                                       {
+                                           type:     RuntimeValueType.Set,
+                                           elements: set.elements.slice(0, index),
+                                       } as SetValue,
+                                       {
+                                           type:     RuntimeValueType.Set,
+                                           elements: set.elements.slice(index),
+                                       } as SetValue,
+                                   ],
+                               } as SetValue;
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
             "group",
             {
                 type:      RuntimeValueType.NativeFunction,
