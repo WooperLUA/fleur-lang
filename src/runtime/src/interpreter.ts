@@ -1415,7 +1415,9 @@ const evaluate_call_expression = (expr: CallExpression, env: Environment): Runti
             {
                 if (param.default_value)
                 {
-                    arg_val = evaluate(param.default_value, fn.env);
+                    // Evaluate defaults in the call environment so they can
+                    // reference parameters declared before this one.
+                    arg_val = evaluate(param.default_value, call_env);
                 }
                 else
                 {

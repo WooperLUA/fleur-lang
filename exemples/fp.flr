@@ -1,6 +1,13 @@
 // While Fleur is far from a functional language, you can with some tricks
 // write it in an fp "way" (with a lot of limit).
 
+const fibonacci = func(n: Number)
+    when n {
+        0 => 0;
+        1, 2 => 1;
+        else => fibonacci(n - 2) + fibonacci(n - 1);
+    };
+
 const factorial = func(n: Number)
     when n {
         n < 0 => Error::new("n cant be negative", "factorial")::throw();
@@ -8,8 +15,14 @@ const factorial = func(n: Number)
         else => n * factorial(n - 1);
     };
 
-const reverse_arr = func(arr: Array, idx: Number = arr::length() - 1, r_arr: Array = [])
+const map = func(arr: Array, fn: Function or NativeFunction, idx: Number = arr::length() - 1, m_arr: Array = [])
+    when idx {
+        idx < 0 => m_arr;
+        else => map(arr, idx - 1, m_arr::add(fn(arr[idx])));
+    };
+
+const reverse = func(arr: Array, idx: Number = arr::length() - 1, r_arr: Array = [])
     when idx {
         idx < 0 => r_arr;
-        else => reverse_arr(arr, idx - 1, r_arr::add(arr[idx]));
+        else => reverse(arr, idx - 1, r_arr::add(arr[idx]));
     };

@@ -69,6 +69,16 @@ io::print(foo("a"));       // ["a", "default_b"]
 io::print(foo("a", "c"));  // ["a", "c"] 
 ```
 
+A default value can reference parameters declared before it:
+
+```flr
+func last_index(arr: Array, idx: Number = arr::length() - 1) {
+    return idx;
+}
+
+io::print(last_index([1, 2, 3])); // 2
+```
+
 ## Lambda Expression | Lambda Statement
 
 Fleur supports **lambda expressions** and **lambda statements**. These allow you to define unnamed functions and procedures that can be assigned to variables, passed as arguments, or returned from other functions.

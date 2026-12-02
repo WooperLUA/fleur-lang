@@ -25,7 +25,9 @@ export const call_fleur_function = (func: FunctionValue | NativeFunctionValue, a
     for (let i = 0; i < fn.parameters.length; i++)
     {
         const param = fn.parameters[i]!;
-        const arg_val = args[i] ?? (param.default_value ? evaluate(param.default_value, fn.env) : {type: RuntimeValueType.Null, value: null});
+        // Defaults are evaluated in the call environment so they can reference
+        // parameters declared before this one.
+        const arg_val = args[i] ?? (param.default_value ? evaluate(param.default_value, call_env) : {type: RuntimeValueType.Null, value: null});
         call_env.declare(param.name, arg_val, false, param.type_annotation?.names);
     }
 
