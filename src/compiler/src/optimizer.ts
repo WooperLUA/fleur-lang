@@ -41,8 +41,9 @@ const optimize_expression = (expr: Expression): Expression =>
         const when_expr = expr as WhenExpression;
         return {
             ...when_expr,
-            expression: optimize_expression(when_expr.expression),
-            cases:      when_expr.cases.map(c => ({
+            expression:   optimize_expression(when_expr.expression),
+            declarations: (when_expr.declarations ?? []).map(d => optimize_statement(d) as VariableDeclaration),
+            cases:        when_expr.cases.map(c => ({
                 value: c.value === "else" ? "else" : optimize_expression(c.value),
                 body:  optimize_expression(c.body)
             }))
@@ -265,8 +266,9 @@ export const optimize_statement = (stmt: Statement): Statement =>
             const when_stmt = stmt as WhenStatement;
             return {
                 ...when_stmt,
-                expression: optimize_expression(when_stmt.expression),
-                cases:      when_stmt.cases.map(c => ({
+                expression:   optimize_expression(when_stmt.expression),
+                declarations: (when_stmt.declarations ?? []).map(d => optimize_statement(d) as VariableDeclaration),
+                cases:        when_stmt.cases.map(c => ({
                     value: c.value === "else" ? "else" : optimize_expression(c.value),
                     body:  optimize_statement(c.body) as BlockStatement
                 }))

@@ -453,16 +453,24 @@ const execute_when_statement = (stmt: WhenStatement, env: Environment): RuntimeV
 {
     const val = evaluate(stmt.expression, env);
 
+    // Declarations between the subject and the first case are scoped to the
+    // whole when and are visible to case values, guards and bodies.
+    const when_env = new Environment(env);
+    for (const declaration of stmt.declarations ?? [])
+    {
+        execute(declaration, when_env);
+    }
+
     for (const case_ of stmt.cases)
     {
         if (case_.value === "else")
         {
-            return execute(case_.body, env);
+            return execute(case_.body, when_env);
         }
 
-        if (matches_when_case(val, case_.value, env))
+        if (matches_when_case(val, case_.value, when_env))
         {
-            return execute(case_.body, env);
+            return execute(case_.body, when_env);
         }
     }
 
@@ -860,16 +868,24 @@ const evaluate_when_expression = (expr: WhenExpression, env: Environment): Runti
 {
     const val = evaluate(expr.expression, env);
 
+    // Declarations between the subject and the first case are scoped to the
+    // whole when and are visible to case values, guards and bodies.
+    const when_env = new Environment(env);
+    for (const declaration of expr.declarations ?? [])
+    {
+        execute(declaration, when_env);
+    }
+
     for (const case_ of expr.cases)
     {
         if (case_.value === "else")
         {
-            return evaluate(case_.body, env);
+            return evaluate(case_.body, when_env);
         }
 
-        if (matches_when_case(val, case_.value, env))
+        if (matches_when_case(val, case_.value, when_env))
         {
-            return evaluate(case_.body, env);
+            return evaluate(case_.body, when_env);
         }
     }
 

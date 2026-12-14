@@ -844,10 +844,12 @@ export class Parser
         const expression = this.parse_expression(false);
         this.expect(TokenKind.LBRACE, "Expected '{' after when expression");
 
+        const declarations = this.parse_when_declarations();
         const cases: WhenCase[] = [];
 
         while (this.peek().kind !== TokenKind.RBRACE && this.peek().kind !== TokenKind.EOF)
         {
+            this.reject_late_when_declaration();
             const values = this.parse_when_case_values();
 
             this.expect(TokenKind.FAT_ARROW, "Expected '=>' in when case");
@@ -889,6 +891,7 @@ export class Parser
             type: NodeType.WhenStatement,
             ...this.loc(startToken),
             expression,
+            declarations,
             cases
         };
     }
@@ -899,10 +902,12 @@ export class Parser
         const expression = this.parse_expression(false);
         this.expect(TokenKind.LBRACE, "Expected '{' after when expression");
 
+        const declarations = this.parse_when_declarations();
         const cases: WhenExpressionCase[] = [];
 
         while (this.peek().kind !== TokenKind.RBRACE && this.peek().kind !== TokenKind.EOF)
         {
+            this.reject_late_when_declaration();
             const values = this.parse_when_case_values();
 
             this.expect(TokenKind.FAT_ARROW, "Expected '=>' in when case");
@@ -929,8 +934,34 @@ export class Parser
             type: NodeType.WhenExpression,
             ...this.loc(startToken),
             expression,
+            declarations,
             cases
         };
+    }
+
+    private parse_when_declarations(): VariableDeclaration[]
+    {
+        const declarations: VariableDeclaration[] = [];
+
+        while (this.peek().kind === TokenKind.K_VAR || this.peek().kind === TokenKind.K_CONST)
+        {
+            declarations.push(this.parse_variable_declaration());
+        }
+
+        return declarations;
+    }
+
+    private reject_late_when_declaration()
+    {
+        const token = this.peek();
+        if (token.kind !== TokenKind.K_VAR && token.kind !== TokenKind.K_CONST) return;
+
+        throw_exception({
+            type:    "SyntaxError",
+            message: "Variable declarations in a when must appear before the first case.",
+            line:    token.line,
+            column:  token.column
+        });
     }
 
     private parse_when_case_values(): Expression[] | "else"

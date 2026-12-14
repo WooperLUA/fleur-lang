@@ -152,6 +152,7 @@ export type WhenCase = {
 export type WhenStatement = Node & {
     type: NodeType.WhenStatement;
     expression: Expression;
+    declarations: VariableDeclaration[];
     cases: WhenCase[];
 };
 
@@ -341,6 +342,7 @@ export type WhenExpressionCase = {
 export type WhenExpression = Node & {
     type: NodeType.WhenExpression;
     expression: Expression;
+    declarations: VariableDeclaration[];
     cases: WhenExpressionCase[];
 };
 

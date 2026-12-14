@@ -114,6 +114,25 @@ If no case matches and there is no `else` case, the expression evaluates to `nul
 
 Boolean values are still matched as literals when the value being matched is a Boolean. Otherwise, a Boolean case expression is treated as a guard.
 
+### Declarations Before Cases
+
+`var` and `const` declarations can be placed after the `when` subject and before the first case. They are scoped to the entire `when`, so case values, guards, and bodies can reuse them without leaking into the surrounding scope:
+
+```flr
+func classify(score) {
+    return when score {
+        const doubled = score * 2;
+        var threshold = 10;
+
+        doubled > threshold => "high";
+        doubled == 4 => "two";
+        else => "low";
+    };
+}
+```
+
+Declarations must come before the first case; a declaration after a case is a syntax error.
+
 ## Loops
 
 ### For Loop (Ranges)
