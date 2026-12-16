@@ -144,14 +144,26 @@ Declarations must come before the first case; a declaration after a case is a sy
 `for` loops in fleur can also operate over **Arrays** and **Sets**.
 
 ```flr
-for elt in [1,2,3,4,5]{
+for elt in [1,2,3,4,5] {
     io::print(elt);
 }
 
-for elt in Set::new(1,2,3,4,5){
+for elt in Set::new(1,2,3,4,5) {
     io::print(elt);
 }
 ```
+
+### For Loop (Indexes)
+
+When iterating an **Array** or **Set**, you can bind a second identifier to the zero-based index of each element:
+
+```flr
+for elt, idx in ["a", "b", "c"] {
+    io::print(idx, elt);
+}
+```
+
+Index bindings are only supported for Arrays and Sets. Using one while iterating a **Range**, **Map literal**, or **Struct literal** is a syntax error.
 
 ## Syntactic Sugar
 

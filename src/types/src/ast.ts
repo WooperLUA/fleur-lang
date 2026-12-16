@@ -159,6 +159,7 @@ export type WhenStatement = Node & {
 export type ForStatement = Node & {
     type: NodeType.ForStatement;
     identifier: string;
+    index_identifier?: string;
     iterable: Expression;
     body: BlockStatement;
 };

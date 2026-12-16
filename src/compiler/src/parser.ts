@@ -1,50 +1,54 @@
 import {
+    type ArrayLiteral,
+    type AssignmentExpression,
+    type BinaryExpression,
+    type BlockStatement,
+    type BooleanLiteral,
+    type BreakStatement,
+    type CallExpression,
+    type ChainedComparisonExpression,
+    type ConditionalExpression,
+    type ContinueStatement,
+    type Expression,
+    type ExpressionStatement,
+    type ForStatement,
+    type FunctionDeclaration,
+    type Identifier,
+    type IfStatement,
+    type ImportStatement,
+    type IndexExpression,
+    type MapEntry,
+    type MapLiteral,
+    type MemberExpression,
+    type MethodDeclaration,
+    type Node,
+    NodeType,
+    type NullLiteral,
+    type NumericLiteral,
+    type Parameter,
+    type ProcedureDeclaration,
+    type Program,
+    type RangeExpression,
+    type ReturnStatement,
+    type Statement,
+    type StaticMemberExpression,
+    type StringLiteral,
+    type StructDeclaration,
+    type StructField,
+    type StructLiteral,
+    type StructProperty,
     type Token,
     TokenKind,
-    NodeType,
-    type Program,
-    type Statement,
-    type Expression,
-    type VariableDeclaration,
-    type FunctionDeclaration,
-    type ProcedureDeclaration,
-    type StructDeclaration,
-    type IfStatement,
-    type WhenStatement,
-    type ForStatement,
-    type WhileStatement,
-    type ReturnStatement,
-    type BlockStatement,
-    type ExpressionStatement,
-    type BinaryExpression,
-    type ChainedComparisonExpression,
+    type TryStatement,
+    type TypeAliasDeclaration,
+    type TypeAnnotation,
     type UnaryExpression,
-    type Identifier,
-    type NumericLiteral,
-    type StringLiteral,
-    type BooleanLiteral,
-    type ArrayLiteral,
-    type StructLiteral,
-    type CallExpression,
-    type MemberExpression,
-    type IndexExpression,
-    type AssignmentExpression,
-    type ConditionalExpression,
-    type RangeExpression,
+    type VariableDeclaration,
     type WhenCase,
     type WhenExpression,
     type WhenExpressionCase,
-    type StructProperty,
-    type Node,
-    type MethodDeclaration,
-    type StaticMemberExpression,
-    type NullLiteral,
-    type TryStatement,
-    type ImportStatement,
-    type TypeAnnotation,
-    type TypeAliasDeclaration,
-    type Parameter,
-    type StructField, type BreakStatement, type ContinueStatement, type MapLiteral, type MapEntry
+    type WhenStatement,
+    type WhileStatement
 } from "@types";
 import {throw_exception} from "@utils";
 import {format_token_suggestions, is_similar_token, suggest_tokens, token_lexeme} from "./suggestions";
@@ -986,8 +990,21 @@ export class Parser
         const startToken = this.peek();
         this.eat(); // for
         const identifier = this.expect(TokenKind.IDENTIFIER, "Expected identifier in for loop").value;
+        let index_identifier = null;
+        if (this.peek().kind === TokenKind.COMMA)
+        {
+            this.eat();
+            index_identifier = this.expect(TokenKind.IDENTIFIER, "Expected index identifier after ',' in for loop").value;
+        }
         this.expect(TokenKind.K_IN, "Expected 'in' in for loop");
         const iterable = this.parse_expression(false);
+        if ([NodeType.RangeExpression, NodeType.StructLiteral, NodeType.MapLiteral].includes(iterable.type) && index_identifier)
+            throw_exception({
+                type:    "SyntaxError",
+                message: "Index identifier can only be used in when iterating Arrays or Sets.",
+                line:    index_identifier.line,
+                column:  index_identifier.column
+            });
 
         let body: BlockStatement;
         if (this.peek().kind === TokenKind.LBRACE)
@@ -1005,13 +1022,18 @@ export class Parser
             };
         }
 
-        return {
+        const stmt: ForStatement = {
             type: NodeType.ForStatement,
             ...this.loc(startToken),
             identifier,
             iterable,
             body
         };
+
+        if (index_identifier)
+            stmt.index_identifier = index_identifier;
+
+        return stmt;
     }
 
     private parse_while_statement(): WhileStatement
