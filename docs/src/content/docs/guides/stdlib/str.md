@@ -26,6 +26,7 @@ as they are primitives.
 | `split(s, splitter)`              | `Array`     | Returns an array of strings containing the elements of `s` splitted each time the `splitter` was encountered.                                            |
 | `index(s, value)`                 | `String`    | Returns the index of the first element being the `value` from the string *or null if absent*.                                                            |
 | `format(s, ...values)`            | `String`    | Returns `s` with each `%` replaced by the next value. Use `\%` to insert a literal `%`. Throws if the number of values does not match the number of `%`. |
+| `reverse(s)`                      | `String`    | Returns `s` reversed.                                                                                                                                    |
 
 ### Examples
 

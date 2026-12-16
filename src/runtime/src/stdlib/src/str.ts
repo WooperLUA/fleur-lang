@@ -7,7 +7,14 @@ import {
     RuntimeValueType,
     type StringValue,
 } from "@types";
-import {check_arg_type, check_args_length, get_range_iteration, stringify_value, throw_exception,} from "@utils";
+import {
+    check_arg_type,
+    check_args_length,
+    check_mutability,
+    get_range_iteration,
+    stringify_value,
+    throw_exception,
+} from "@utils";
 
 export const str: StructValue = {
     type:       RuntimeValueType.Struct,
@@ -322,6 +329,21 @@ export const str: StructValue = {
 
                           return {type: RuntimeValueType.String, value: buffer} as StringValue;
                       },
+            } as NativeFunctionValue,
+        ],
+        [
+            "reverse",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 1, "str::reverse");
+                               check_arg_type(args[0]!, RuntimeValueType.String, "str::reverse");
+
+                               const str = (args[0] as StringValue).value;
+
+                               return {type: RuntimeValueType.String, value: Array.from(str).reverse().join('')} as StringValue;
+                           },
             } as NativeFunctionValue,
         ],
     ]),
