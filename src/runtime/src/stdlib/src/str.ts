@@ -10,7 +10,6 @@ import {
 import {
     check_arg_type,
     check_args_length,
-    check_mutability,
     get_range_iteration,
     stringify_value,
     throw_exception,
