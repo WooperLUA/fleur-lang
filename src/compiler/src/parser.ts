@@ -1001,7 +1001,7 @@ export class Parser
         if ([NodeType.RangeExpression, NodeType.StructLiteral, NodeType.MapLiteral].includes(iterable.type) && index_identifier)
             throw_exception({
                 type:    "SyntaxError",
-                message: "Index identifier can only be used in when iterating Arrays or Sets.",
+                message: "Index identifier can only be used when iterating Arrays, Sets, or Strings.",
                 line:    index_identifier.line,
                 column:  index_identifier.column
             });

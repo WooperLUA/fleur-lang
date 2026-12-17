@@ -529,6 +529,21 @@ const execute_for_statement = (stmt: ForStatement, env: Environment): RuntimeVal
             last_result = result;
         }
     }
+    else if (iterable.type === RuntimeValueType.String)
+    {
+        const characters = (iterable as StringValue).value;
+        for (let i = 0; i < characters.length; i++)
+        {
+            loop_env.assign_or_declare(stmt.identifier, {type: RuntimeValueType.String, value: characters[i]!});
+            if (stmt.index_identifier)
+                loop_env.assign_or_declare(stmt.index_identifier, {type: RuntimeValueType.Number, value: i});
+            const result = execute(stmt.body, loop_env);
+            if (result.type === RuntimeValueType.Return) return result;
+            if (result.type === RuntimeValueType.Break) break;
+            if (result.type === RuntimeValueType.Continue) continue;
+            last_result = result;
+        }
+    }
     else if (iterable.type === RuntimeValueType.Struct)
     {
         const struct = iterable as StructValue;
@@ -571,7 +586,7 @@ const execute_for_statement = (stmt: ForStatement, env: Environment): RuntimeVal
     {
         throw_exception({
             type:    "Runtime",
-            message: `Cannot iterate over type '${iterable.type}'. Expected Array, Set, Map, Struct, or Range.`
+            message: `Cannot iterate over type '${iterable.type}'. Expected Array, Set, Map, Struct, String, or Range.`
         });
     }
 
