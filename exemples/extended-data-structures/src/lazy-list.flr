@@ -1,6 +1,6 @@
 func map(arr: Array, fn: Function or NativeFunction): Array
 {
-    var _arr = reflect::clone(arr);
+    var _arr = @arr;
     const len = _arr::length();
     if len > 0
         for i in 0..len - 1

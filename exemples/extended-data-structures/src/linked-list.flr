@@ -83,7 +83,7 @@ LinkedList::insert(index: Number, value)
     {
         if current_index == index
         {
-            const mem_node = reflect::clone(curr_node);
+            const mem_node = @curr_node;
             curr_node.head = value;
             curr_node.tail = mem_node;
             return this;

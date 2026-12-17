@@ -62,6 +62,7 @@ export enum TokenKind {
     DOT = "DOT",
     CARET = "CARET",
     QUESTION = "QUESTION",
+    AT = "AT",
 
     LBRACE = "LBRACE",
     RBRACE = "RBRACE",

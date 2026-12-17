@@ -1541,7 +1541,28 @@ export class Parser
 
     private parse_unary(allow_struct: boolean = true): Expression
     {
-        if (this.peek().kind === TokenKind.NOT || this.peek().kind === TokenKind.MINUS)
+        const token = this.peek();
+
+        if (token.kind === TokenKind.AT)
+        {
+            this.eat(); // consume '@'
+            const argument = this.parse_unary(allow_struct);
+            const location = this.loc(token);
+
+            return {
+                type: NodeType.CallExpression,
+                ...location,
+                callee: {
+                    type: NodeType.StaticMemberExpression,
+                    ...location,
+                    object: {type: NodeType.Identifier, name: "reflect", ...location} as Identifier,
+                    property: {type: NodeType.Identifier, name: "clone", ...location} as Identifier
+                } as StaticMemberExpression,
+                arguments: [argument]
+            } as CallExpression;
+        }
+
+        if (token.kind === TokenKind.NOT || token.kind === TokenKind.MINUS)
         {
             const opToken = this.eat();
             const operator = opToken.value;

@@ -24,6 +24,10 @@ Metaprogramming and introspection for Structs and other data structures.
 | `is(a, b)`             | `Boolean`   | Returns `true` if `a` and `b` are the exact same object in memory (reference equality).   |
 | `clone(ds)`            | `Any`       | Returns a deep copy of `ds` (supports `Struct`, `Array`, `Set`, `Map`, `Range`, `Error`). |
 
+:::note
+`@x` is shorthand for `reflect::clone(x)`, see [Clone Operator](../basics).
+:::
+
 ### `reflect.properties`
 
 | Member                  | Return Type   | Description                                                                              |
@@ -84,5 +88,5 @@ const p2 = p;
 io::print(reflect::is(p, p2)); // true
 
 // Deep cloning
-const p3 = reflect::clone(p);
+const p3 = reflect::clone(p); // or simply: const p3 = @p;
 io::print(reflect::is(p, p3)); // false

@@ -48,24 +48,24 @@ export const lexing_rules: Record<TokenKind, RegExp> = {
     [TokenKind.STRING]:     /^"([^"\\]|\\.)*"/,
 
     // Multi-character Operators & Symbols
-    [TokenKind.EQUAL]:             /^==/,
-    [TokenKind.NOT_EQUAL]:         /^!=/,
-    [TokenKind.FAT_ARROW]:         /^=>/,
-    [TokenKind.LESS_EQUAL]:        /^<=/,
-    [TokenKind.GREATER_EQUAL]:     /^>=/,
-    [TokenKind.DOT_DOT]:           /^\.\./,
-    [TokenKind.DOUBLE_COLON]:      /^::/,
+    [TokenKind.EQUAL]:         /^==/,
+    [TokenKind.NOT_EQUAL]:     /^!=/,
+    [TokenKind.FAT_ARROW]:     /^=>/,
+    [TokenKind.LESS_EQUAL]:    /^<=/,
+    [TokenKind.GREATER_EQUAL]: /^>=/,
+    [TokenKind.DOT_DOT]:       /^\.\./,
+    [TokenKind.DOUBLE_COLON]:  /^::/,
 
-    [TokenKind.PLUS_ASSIGN]:    /^\+=/,
-    [TokenKind.MINUS_ASSIGN]:   /^-=/,
-    [TokenKind.STAR_ASSIGN]:    /^\*=/,
-    [TokenKind.SLASH_ASSIGN]:   /^\/=/,
-    [TokenKind.PERCENT_ASSIGN]: /^%=/,
-    [TokenKind.CARET_ASSIGN]:   /^\^=/,
-    [TokenKind.QUESTION_QUESTION_ASSIGN]:   /^\?\?=/,
+    [TokenKind.PLUS_ASSIGN]:              /^\+=/,
+    [TokenKind.MINUS_ASSIGN]:             /^-=/,
+    [TokenKind.STAR_ASSIGN]:              /^\*=/,
+    [TokenKind.SLASH_ASSIGN]:             /^\/=/,
+    [TokenKind.PERCENT_ASSIGN]:           /^%=/,
+    [TokenKind.CARET_ASSIGN]:             /^\^=/,
+    [TokenKind.QUESTION_QUESTION_ASSIGN]: /^\?\?=/,
 
     [TokenKind.QUESTION_QUESTION]: /^\?\?/,
-    [TokenKind.CARET]: /^\^/,
+    [TokenKind.CARET]:             /^\^/,
 
     // Single-character Operators
     [TokenKind.ASSIGN]:   /^=/,
@@ -78,6 +78,7 @@ export const lexing_rules: Record<TokenKind, RegExp> = {
     [TokenKind.PERCENT]:  /^%/,
     [TokenKind.DOT]:      /^\./,
     [TokenKind.QUESTION]: /^\?/,
+    [TokenKind.AT]:       /^@/,
 
     // Delimiters, Groupings, and Punctuation
     [TokenKind.LBRACE]:   /^\{/,
