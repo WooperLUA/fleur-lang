@@ -60,3 +60,11 @@ const fixed_set = Set::new(1, 2, 3);
 | `mapped(func)`                        | `Set`         | Returns a new set where every element is replaced by the result of `func(element)`, with duplicates removed. The original set is left untouched.                |  
 | `filter(predicate)`                   | `Set`         | Keeps only the elements for which `predicate(element)` returns `true`. Mutates the set. Returns the set.                                                        |  
 | `filtered(predicate)`                 | `Set`         | Returns a new set containing only the elements for which `predicate(element)` returns `true`. The original set is left untouched.                               |  
+
+:::note
+The `+` operator concatenates two sets into a new set, removing duplicates: `Set::new(1, 2) + Set::new(2, 3)` is `Set(1, 2, 3)`. It is equivalent to `Set::concat(set, other_set)` and leaves both sets unchanged.
+:::
+
+:::note
+`set[range]` is shorthand for `set::sliced(range)`: it returns a new set containing that portion of the set without modifying the original.
+:::

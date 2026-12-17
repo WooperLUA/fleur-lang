@@ -911,6 +911,32 @@ const evaluate_when_expression = (expr: WhenExpression, env: Environment): Runti
     return {type: RuntimeValueType.Null, value: null};
 };
 
+const concatenate_collections = (left: RuntimeValue, right: RuntimeValue): RuntimeValue | null =>
+{
+    if (left.type === RuntimeValueType.Array && right.type === RuntimeValueType.Array)
+    {
+        return {
+            type:     RuntimeValueType.Array,
+            elements: [...(left as ArrayValue).elements, ...(right as ArrayValue).elements]
+        } as ArrayValue;
+    }
+
+    if (left.type === RuntimeValueType.Set && right.type === RuntimeValueType.Set)
+    {
+        const combined = [...(left as SetValue).elements, ...(right as SetValue).elements];
+        const unique = combined.filter((element, index, elements) =>
+            elements.findIndex(other => is_equal(other, element)) === index
+        );
+
+        return {
+            type:     RuntimeValueType.Set,
+            elements: unique
+        } as SetValue;
+    }
+
+    return null;
+};
+
 const evaluate_binary_expression = (expr: BinaryExpression, env: Environment): RuntimeValue =>
 {
     if (expr.operator === "and")
@@ -951,6 +977,10 @@ const evaluate_binary_expression = (expr: BinaryExpression, env: Environment): R
     switch (expr.operator)
     {
         case "+":
+        {
+            const concatenated = concatenate_collections(left, right);
+            if (concatenated) return concatenated;
+
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
             {
                 return {
@@ -963,6 +993,7 @@ const evaluate_binary_expression = (expr: BinaryExpression, env: Environment): R
                 message: `Operator '+' cannot be applied to types ${left.type} and ${right.type}.`
             });
             return {type: RuntimeValueType.Null, value: null};
+        }
 
         case "-":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)
@@ -1655,6 +1686,61 @@ const evaluate_index_expression = (expr: IndexExpression, env: Environment): Run
     const object = evaluate(expr.object, env);
     const index = evaluate(expr.index, env);
 
+    // Slicing with a range, e.g. arr[1..5]
+    if (index.type === RuntimeValueType.Range)
+    {
+        const {start: startVal, end: endVal, step, epsilon} = get_range_iteration(index as RangeValue);
+
+        if (object.type === RuntimeValueType.Array || object.type === RuntimeValueType.Set)
+        {
+            const elements = (object as ArrayValue).elements;
+            const length = elements.length;
+            const start = startVal < 0 ? length + startVal : startVal;
+            const end = endVal < 0 ? length + endVal : endVal;
+            const sliced: RuntimeValue[] = [];
+
+            for (let i = start; step > 0 ? i <= end + epsilon : i >= end - epsilon; i += step)
+            {
+                if (i >= 0 && i < length)
+                {
+                    sliced.push(elements[i]!);
+                }
+            }
+
+            return {
+                type:     object.type,
+                elements: sliced
+            } as ArrayValue | SetValue;
+        }
+
+        if (object.type === RuntimeValueType.String)
+        {
+            const value = (object as StringValue).value;
+            const length = value.length;
+            const start = startVal < 0 ? length + startVal : startVal;
+            const end = endVal < 0 ? length + endVal : endVal;
+            const sliced: string[] = [];
+
+            for (let i = start; step > 0 ? i <= end + epsilon : i >= end - epsilon; i += step)
+            {
+                if (i >= 0 && i < length)
+                {
+                    sliced.push(value[i]!);
+                }
+            }
+
+            return {
+                type:  RuntimeValueType.String,
+                value: sliced.join("")
+            } as StringValue;
+        }
+
+        throw_exception({
+            type:    "Runtime",
+            message: "Range indexing is only allowed on arrays, sets, and strings."
+        });
+    }
+
     // Indexing for Arrays
     if (object.type === RuntimeValueType.Array || object.type === RuntimeValueType.Set)
     {
@@ -1753,6 +1839,12 @@ const evaluate_assignment_expression = (expr: AssignmentExpression, env: Environ
                 type:  RuntimeValueType.String,
                 value: (current as StringValue).value + stringify_value(right)
             } as StringValue;
+        }
+
+        if (operator === "+=")
+        {
+            const concatenated = concatenate_collections(current, right);
+            if (concatenated) return concatenated;
         }
 
         if (current.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)

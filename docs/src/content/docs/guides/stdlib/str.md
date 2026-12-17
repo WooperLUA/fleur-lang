@@ -28,6 +28,10 @@ as they are primitives.
 | `format(s, ...values)`            | `String`    | Returns `s` with each `%` replaced by the next value. Use `\%` to insert a literal `%`. Throws if the number of values does not match the number of `%`. |
 | `reverse(s)`                      | `String`    | Returns `s` reversed.                                                                                                                                    |
 
+:::note
+`s[range]` is shorthand for `str::slice(s, range)`.
+:::
+
 ### Examples
 
 ```flr

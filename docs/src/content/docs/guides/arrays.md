@@ -59,6 +59,14 @@ const mixed = Array::new(1, "two", true);
 | `filter(predicate)`                 | `Array`       | Keeps only the elements for which `predicate(element)` returns `true`. Mutates the array. Returns the array.                                                                             |  
 | `filtered(predicate)`               | `Array`       | Returns a new array containing only the elements for which `predicate(element)` returns `true`. The original array is left untouched.                                                  |  
 
+:::note
+The `+` operator concatenates two arrays into a new array: `[1, 2] + [3, 4]` is `[1, 2, 3, 4]`. It is equivalent to `Array::concat(array, other_array)` and leaves both arrays unchanged.
+:::
+
+:::note
+`array[range]` is shorthand for `array::sliced(range)`: it returns a new array containing that portion of the array without modifying the original`.
+:::
+
 ## Mapping and Filtering
 
 The `map` and `filter` methods mutate the array in place, while `mapped` and `filtered` return a new array and leave the original untouched. Both accept a function (or lambda expression) that receives the current element.

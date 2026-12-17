@@ -77,8 +77,8 @@ b = 30; // OK
 ### Arithmetic Operators
 
 | Operator    | Description                                         |
-|:------------|:----------------------------------------------------|
-| `+`         | Addition (also String concatenation)                |
+|:------------|:-----------------------------------------------------|
+| `+`         | Addition (also String, Array, and Set concatenation) |
 | `-`         | Subtraction                                         |
 | `*`         | Multiplication                                      |
 | `/`         | Division *(throws an `Error` when dividing by `0`)* |
@@ -90,6 +90,8 @@ b = 30; // OK
 const sum = 10 + 5;
 const negative_ten = -10;
 const greeting = "Hello " + "World";
+const combined = [1, 2] + [3, 4]; // [1, 2, 3, 4]
+const union = Set::new(1, 2) + Set::new(2, 3); // Set(1, 2, 3)
 ```
 
 ### Assignment Operators
