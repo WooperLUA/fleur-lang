@@ -27,6 +27,7 @@ export enum NodeType
     BooleanLiteral = "BooleanLiteral",
     NullLiteral = "NullLiteral",
     ArrayLiteral = "ArrayLiteral",
+    SetLiteral = "SetLiteral",
     StructLiteral = "StructLiteral",
     MapLiteral = "MapLiteral",
     CallExpression = "CallExpression",
@@ -216,6 +217,7 @@ export type Expression =
     | BooleanLiteral
     | NullLiteral
     | ArrayLiteral
+    | SetLiteral
     | StructLiteral
     | CallExpression
     | MemberExpression
@@ -273,6 +275,11 @@ export type NullLiteral = Node & {
 
 export type ArrayLiteral = Node & {
     type: NodeType.ArrayLiteral;
+    elements: Expression[];
+};
+
+export type SetLiteral = Node & {
+    type: NodeType.SetLiteral;
     elements: Expression[];
 };
 

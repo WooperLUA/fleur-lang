@@ -7,7 +7,7 @@ Sets in fleur are ordered collections of unique values. They are implemented as 
 
 ## Creation
 
-You can create a new set using `Set::new()` or `Set::from()`.
+You can create a new set using a set literal `#[...]`, `Set::new()`, or `Set::from()`.
 
 :::note
 Using `const` to declare a Set makes the Set itself **immutable**. You will not be able to use methods that modify the set (like `add`, `remove`, or `clear`). Use `var` for a mutable Set.
@@ -21,6 +21,10 @@ my_set::add(1);
 // Create an immutable set
 const fixed_set = Set::new(1, 2, 3);
 // fixed_set::add(4); // This will cause a runtime error
+
+// Set literal syntax
+const literal_set = #[1, 2, 3];
+const deduplicated = #[1, 2, 1, 3]; // Set(1, 2, 3)
 ```
 
 ## Methods

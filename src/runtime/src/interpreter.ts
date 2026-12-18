@@ -37,6 +37,7 @@ import {
     type ReturnValue,
     type RuntimeValue,
     RuntimeValueType,
+    type SetLiteral,
     type SetValue,
     type Statement,
     type StaticMemberExpression,
@@ -778,6 +779,16 @@ const evaluate_expr = (expr: Expression, env: Environment) =>
                 type:     RuntimeValueType.Array,
                 elements: (expr as ArrayLiteral).elements.map(e => evaluate(e, env))
             };
+        case NodeType.SetLiteral:
+        {
+            const elements = (expr as SetLiteral).elements.map(e => evaluate(e, env));
+            return {
+                type:     RuntimeValueType.Set,
+                elements: elements.filter((element, index, all) =>
+                    all.findIndex(other => is_equal(other, element)) === index
+                )
+            } as SetValue;
+        }
         case NodeType.MapLiteral:
             const map_expr = expr as MapLiteral;
             const map_elements: { key: RuntimeValue; value: RuntimeValue }[] = [];

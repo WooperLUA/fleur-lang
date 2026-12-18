@@ -62,6 +62,7 @@ const TOKEN_LEXEMES: Partial<Record<TokenKind, string>> = {
     [TokenKind.CARET]:    "^",
     [TokenKind.QUESTION]: "?",
     [TokenKind.AT]:       "@",
+    [TokenKind.HASH]:     "#",
 
     [TokenKind.LBRACE]:   "{",
     [TokenKind.RBRACE]:   "}",

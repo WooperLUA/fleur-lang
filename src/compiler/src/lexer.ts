@@ -79,6 +79,7 @@ export const lexing_rules: Record<TokenKind, RegExp> = {
     [TokenKind.DOT]:      /^\./,
     [TokenKind.QUESTION]: /^\?/,
     [TokenKind.AT]:       /^@/,
+    [TokenKind.HASH]:     /^#/,
 
     // Delimiters, Groupings, and Punctuation
     [TokenKind.LBRACE]:   /^\{/,

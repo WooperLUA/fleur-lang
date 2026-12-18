@@ -30,6 +30,7 @@ import {
     type Program,
     type RangeExpression,
     type ReturnStatement,
+    type SetLiteral,
     type Statement,
     type StaticMemberExpression,
     type StringLiteral,
@@ -1817,6 +1818,23 @@ export class Parser
                     ...this.loc(token),
                     elements
                 } as ArrayLiteral;
+            case TokenKind.HASH:
+                this.eat();
+                this.expect(TokenKind.LBRACKET, "Expected '[' after '#' for set literal");
+                const set_elements: Expression[] = [];
+                if (this.peek().kind !== TokenKind.RBRACKET)
+                {
+                    do
+                    {
+                        set_elements.push(this.parse_expression(true));
+                    } while (this.match(TokenKind.COMMA));
+                }
+                this.expect(TokenKind.RBRACKET, "Expected ']' after set elements");
+                return {
+                    type: NodeType.SetLiteral,
+                    ...this.loc(token),
+                    elements: set_elements
+                } as SetLiteral;
             case TokenKind.LBRACE:
                 this.eat(); // consume '{'
                 const map_entries: MapEntry[] = [];

@@ -19,7 +19,7 @@ export const stringify_value = (val: any): string =>
         case RuntimeValueType.Array:
             return "[" + val.elements.map((e: any) => stringify_value(e)).join(", ") + "]";
         case RuntimeValueType.Set:
-            return "(" + val.elements.map((e: any) => stringify_value(e)).join(", ") + ")";
+            return "#[" + val.elements.map((e: any) => stringify_value(e)).join(", ") + "]";
         case RuntimeValueType.Map:
             return "{ " + (val as MapValue).elements.map((el) =>
             {
