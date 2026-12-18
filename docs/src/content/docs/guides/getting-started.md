@@ -94,6 +94,14 @@ Use the `--optimize` flag to apply AST optimisations before running the script (
 fleur run path/to/your/file.flr --optimize
 ```
 
+#### Tokens
+
+Use the `--tokens` flag to show the program's tokens:
+
+```bash
+fleur run path/to/your/file.flr --tokens
+```
+
 #### AST
 
 Use the `--ast` flag to show the program's AST:

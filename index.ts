@@ -43,6 +43,7 @@ const main = async () =>
                 process.chdir(current_dir);
 
                 let should_optimize = false;
+                let should_show_tokens = false;
                 let should_show_ast = false;
                 const fleur_args: string[] = [];
                 for (let i = 2; i < args.length; i++)
@@ -50,6 +51,10 @@ const main = async () =>
                     if (args[i] === '--optimize')
                     {
                         should_optimize = true;
+                    }
+                    if (args[i] === '--tokens')
+                    {
+                        should_show_tokens = true;
                     }
                     if (args[i] === '--ast')
                     {
@@ -85,6 +90,11 @@ const main = async () =>
                     const tokens = tokenize(bytes);
                     const parser = new Parser(tokens, {base_dir: current_dir, aliases, file_path: absolute_path});
                     const ast = parser.parse();
+
+                    if (should_show_tokens)
+                    {
+                        console.log(JSON.stringify(tokens,null,2));
+                    }
                     
                     if (should_show_ast)
                     {
