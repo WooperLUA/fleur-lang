@@ -95,15 +95,15 @@ const main = async () =>
                     {
                         console.log(JSON.stringify(tokens,null,2));
                     }
-                    
-                    if (should_show_ast)
-                    {
-                        console.log(JSON.stringify(ast,null,2));
-                    }
 
                     if (should_optimize)
                     {
                         ast.body = ast.body.map(stmt => optimize_statement(stmt));
+                    }
+
+                    if (should_show_ast)
+                    {
+                        console.log(JSON.stringify(ast,null,2));
                     }
 
                     const env = create_global_env(fleur_args, current_dir, aliases);
