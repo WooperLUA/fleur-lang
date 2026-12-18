@@ -192,6 +192,31 @@ export const array: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "slip",
+            {
+                type:      RuntimeValueType.NativeFunction,
+                is_method: true,
+                call:      (args: RuntimeValue[]) =>
+                           {
+                               check_args_length(args, 2, "<array>::slip");
+                               check_arg_type(args[0]!, RuntimeValueType.Array, "<array>::slip");
+                               check_arg_type(args[1]!, RuntimeValueType.Number, "<array>::slip");
+                               check_mutability(args[0]!, "<array>::slip");
+
+                               const arr = args[0] as ArrayValue;
+                               const idx = (args[1] as NumberValue).value;
+                               let value = null;
+                               if (idx >= 0 && idx < arr.elements.length)
+                               {
+                                   value = arr.elements[idx];
+                                   arr.elements.splice(idx, 1);
+                               }
+
+                               return value ?? {type: RuntimeValueType.Null, value: null};
+                           },
+            } as NativeFunctionValue,
+        ],
+        [
             "index",
             {
                 type:      RuntimeValueType.NativeFunction,

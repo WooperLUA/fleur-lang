@@ -173,7 +173,7 @@ This operator short-circuits, meaning the right side is only evaluated if the le
 
 ```flr
 const name = user_name ?? "Anonymous";
-const port = os::env("PORT") ?? 8080;
+const port = os.env::get("PORT") ?? 8080;
 
 // expensive_function() is only called if config is null
 const my_config = config ?? expensive_function();
