@@ -83,6 +83,10 @@ Check the `exemples/` directory for more comprehensive examples of the language 
 
 Explore the full language with the [documentation](https://wooperlua.github.io/fleur-lang/).
 
+## Editor Support
+
+A [Zed extension](https://github.com/WooperLUA/fleur-lang-language-support) provides syntax highlighting, snippets, completions, hover information, signature help, go-to-definition, document symbols, formatting, and diagnostics for `.flr` files.
+
 ## License
 
 This project is licensed under the [LICENSE](LICENSE) file included in the repository.

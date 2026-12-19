@@ -148,6 +148,14 @@ Imports are resolved relative to the loaded file, and aliases from a nearby `fle
 
 The loaded file is watched for changes. Saving it automatically re-runs it and resets the REPL session to the new definitions. If the edited file has an error, the error is reported and the previous session stays active.
 
+## Editor Support
+
+### Zed
+
+The [Fleur language support extension for Zed](https://github.com/WooperLUA/fleur-lang-language-support) provides syntax highlighting, snippets, completions, hover information, signature help, go-to-definition, document symbols, formatting, and diagnostics for `.flr` files.
+
+See the [extension repository](https://github.com/WooperLUA/fleur-lang-language-support) for installation and configuration instructions.
+
 ## Next Steps
 
 - [Language Basics](/fleur-lang/guides/basics/)
