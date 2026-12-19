@@ -1,0 +1,36 @@
+// FFI example: call functions from the system C library.
+// The dynamic library name depends on the platform.
+// ffi.suffix returns the platform extension ("dll", "so", or "dylib").
+const c_library = when os.platform {
+    "win32" => "msvcrt.dll";
+    "darwin" => "libSystem.B.dylib";
+    else => "libc.so.6";
+};
+
+const libc = ffi::open(c_library, {
+    "abs":    "int(int)",
+    "strlen": "u64(cstring)",
+    "strcmp": "int(cstring, cstring)",
+    "getenv": "ptr(cstring)",
+    "malloc": "ptr(u64)",
+    "free":   "void(ptr)"
+});
+
+io::print("Library: ", libc.path, " (suffix: ", ffi.suffix, ")");
+io::print("abs(-42) = ", libc::abs(-42));
+io::print("strlen(\"hello\") = ", libc::strlen("hello"));
+io::print("strcmp(\"apple\", \"banana\") = ", libc::strcmp("apple", "banana"));
+
+// Pointers returned from C are numbers and can be read with memory helpers.
+const path_ptr = libc::getenv("PATH");
+io::print("PATH starts with: ", ffi::read_string(path_ptr, 8));
+
+// Allocate memory in C, write bytes from Fleur, and read them back.
+const buffer = libc::malloc(6);
+ffi::write_bytes(buffer, [70, 108, 101, 117, 114, 0]); // "Fleur\0"
+io::print("From C memory: ", ffi::read_string(buffer));
+io::print("Bytes: ", ffi::read_bytes(buffer, 5));
+
+// Always free C memory and close the library when done.
+libc::free(buffer);
+ffi::close(libc);
