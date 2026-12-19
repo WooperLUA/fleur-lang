@@ -2,18 +2,18 @@
 // The dynamic library name depends on the platform.
 // ffi.suffix returns the platform extension ("dll", "so", or "dylib").
 const c_library = when os.platform {
-    "win32" => "msvcrt.dll";
-    "darwin" => "libSystem.B.dylib";
-    else => "libc.so.6";
+  "win32" => "msvcrt.dll";
+  "darwin" => "libSystem.B.dylib";
+  else => "libc.so.6";
 };
 
 const libc = ffi::open(c_library, {
-    "abs":    "int(int)",
-    "strlen": "u64(cstring)",
-    "strcmp": "int(cstring, cstring)",
-    "getenv": "ptr(cstring)",
-    "malloc": "ptr(u64)",
-    "free":   "void(ptr)"
+  "abs": "int(int)",
+  "strlen": "u64(cstring)",
+  "strcmp": "int(cstring, cstring)",
+  "getenv": "ptr(cstring)",
+  "malloc": "ptr(u64)",
+  "free": "void(ptr)"
 });
 
 io::print("Library: ", libc.path, " (suffix: ", ffi.suffix, ")");

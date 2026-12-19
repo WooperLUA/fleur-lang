@@ -2,33 +2,33 @@
 // This kinda shows off how when expressions can be a readable and simple way of solving problem in a less verbose way
 
 const fibonacci = func(n: Number)
-    when n {
-        0 => 0;
-        1, 2 => 1;
-        else => fibonacci(n-2) + fibonacci(n-1);
-    };
+  when n {
+    0 => 0;
+    1, 2 => 1;
+    else => fibonacci(n - 2) + fibonacci(n - 1);
+  };
 
 const factorial = func(n: Number)
-    when n {
-        n < 0 => Error::new("n cant be negative", "factorial")::throw();
-        0, 1 => 1;
-        else => n * factorial(n-1);
-    };
+  when n {
+    n < 0 => Error::new("n cant be negative", "factorial")::throw();
+    0, 1 => 1;
+    else => n * factorial(n - 1);
+  };
 
 const map = func(arr: Array, fn: Function or NativeFunction, idx: Number = 0, m_arr: Array = [])
-    when idx {
-        idx > arr::length()-1 => m_arr;
-        else => map(arr, fn, idx+1, m_arr::add(fn(arr[idx])));
-    };
+  when idx {
+    idx > arr::length() - 1 => m_arr;
+    else => map(arr, fn, idx + 1, m_arr::add(fn(arr[idx])));
+  };
 
-const reverse = func(arr: Array, idx: Number = arr::length()-1, r_arr: Array = [])
-    when idx {
-        idx < 0 => r_arr;
-        else => reverse(arr, idx-1, r_arr::add(arr[idx]));
-    };
+const reverse = func(arr: Array, idx: Number = arr::length() - 1, r_arr: Array = [])
+  when idx {
+    idx < 0 => r_arr;
+    else => reverse(arr, idx - 1, r_arr::add(arr[idx]));
+  };
 
 const take = func(arr: Array, n: Number, idx: Number = 0, t_arr: Array = [])
-    when idx {
-        n, idx >= arr::length() => t_arr;
-        else => take(arr, n, idx+1, t_arr::add(arr[idx]));
-    };
+  when idx {
+    n, idx >= arr::length() => t_arr;
+    else => take(arr, n, idx + 1, t_arr::add(arr[idx]));
+  };
