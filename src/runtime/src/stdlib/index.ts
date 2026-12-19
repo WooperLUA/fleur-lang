@@ -7,6 +7,7 @@ import {str} from "./src/str";
 import {types} from "./src/types.ts";
 import {file} from "./src/file.ts";
 import {encoding} from "./src/encoding.ts";
+import {ffi} from "./src/ffi.ts";
 import {os, sync_cwd} from "./src/os.ts";
 import {reflect} from "./src/reflect.ts";
 import {regex} from "./src/regex.ts";
@@ -35,6 +36,7 @@ export const setup_stdlib = (env: Environment, args: string[] = []) =>
     env.declare("time", time, true);
     env.declare("file", file, true);
     env.declare("encoding", encoding, true);
+    env.declare("ffi", ffi, true);
     env.declare("os", os, true);
     env.declare("reflect", reflect, true);
     env.declare("regex", regex, true);

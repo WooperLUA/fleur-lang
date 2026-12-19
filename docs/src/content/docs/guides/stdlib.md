@@ -20,6 +20,7 @@ const s = math::sqrt(9); // sqrt is a method (a function)
 - [**`crypto`**](./crypto/): Hashing and random identifier generation.
 - [**`dir`**](./dir/): Directory system operations.
 - [**`encoding`**](./encoding/): Encoding and decoding utilities.
+- [**`ffi`**](./ffi/): Calling functions from native C libraries.
 - [**`file`**](./file/): File system operations.
 - [**`http`**](./http/): Synchronous HTTP requests.
 - [**`io`**](./io/): Basic input and output functionality.

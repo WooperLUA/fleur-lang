@@ -3,7 +3,7 @@ title: FFI Module
 description: Reference for the fleur ffi module.
 ---
 
-Call functions from native C libraries using Bun's [`bun:ffi`](https://bun.sh/docs/api/ffi) API.
+Call functions from native C libraries.
 
 ## Properties
 
