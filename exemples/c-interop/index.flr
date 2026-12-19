@@ -1,0 +1,1 @@
+// index.flr should be used in libraries to import public functions, procedures, structs... and to re-export them in a single place for easier imports.

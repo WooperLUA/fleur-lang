@@ -1,0 +1,10 @@
+const cmath_path = "libcmath.dll";
+if not file::exists(cmath_path)
+  Error::new("Could not find 'libcmath.dll'", "FileMissing")::throw();
+
+const cmath = ffi::open(cmath_path, {
+  "add": "int(int, int)"
+});
+
+const result = cmath::add(6, 7);
+io::print(result);

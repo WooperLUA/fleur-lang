@@ -1,0 +1,9 @@
+{
+  "name": "c-interop",
+  "description": "A simple example of Fleur's FFI.",
+  "version": "1.0.0",
+  "dependencies": {},
+  "aliases": {
+    "@": "./src"
+  }
+}
