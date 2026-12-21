@@ -110,6 +110,20 @@ Use the `--ast` flag to show the program's AST:
 fleur run path/to/your/file.flr --ast
 ```
 
+### Checking a Script
+
+To lex and parse a `.flr` file for errors without executing it:
+
+```bash
+fleur check path/to/your/file.flr
+```
+
+Use `--json` for machine-readable output, and `--stdin` to check source supplied on standard input while still resolving imports relative to the given file path:
+
+```bash
+fleur check path/to/your/file.flr --stdin --json
+```
+
 ### Packages
 
 fleur includes a Git-based package manager. Initialize it in your project directory, then add dependencies:

@@ -3,7 +3,7 @@ import {tokenize, Parser, optimize_statement} from "@compiler";
 import {interpret, create_global_env, start_repl} from "@runtime";
 import {type ErrorValue} from "@types";
 import * as node_path from "node:path";
-import {existsSync, mkdirSync, renameSync, rmSync} from "node:fs";
+import {existsSync, mkdirSync, readFileSync, renameSync, rmSync} from "node:fs";
 import {execSync} from "node:child_process";
 import {run_install} from "@packet-manager";
 
@@ -129,6 +129,133 @@ const main = async () =>
                         console.error(e);
                         process.exit(1);
                     }
+                }
+                break;
+            }
+            case 'check':
+            {
+                let file_arg: string | undefined;
+                let use_stdin = false;
+                let json_output = false;
+
+                for (let i = 1; i < args.length; i++)
+                {
+                    if (args[i] === '--stdin')
+                    {
+                        use_stdin = true;
+                    }
+                    else if (args[i] === '--json')
+                    {
+                        json_output = true;
+                    }
+                    else if (file_arg === undefined)
+                    {
+                        file_arg = args[i];
+                    }
+                }
+
+                if (!file_arg) return throw_exception({
+                    type:    "MissingArgument",
+                    message: "You must provide a .flr file."
+                });
+
+                const absolute_path = node_path.resolve(file_arg);
+                const current_dir = node_path.dirname(absolute_path);
+
+                if (!absolute_path.endsWith('.flr')) return throw_exception({
+                    type:    "InvalidArgument",
+                    message: "You must provide a file with the '.flr' extension.",
+                });
+
+                if (!use_stdin && !existsSync(absolute_path)) return throw_exception({
+                    type:     "InvalidArgument",
+                    message:  "Invalid file path.",
+                    metadata: `\"${file_arg}\"`
+                });
+
+                let aliases: Record<string, string> = {};
+                const config_path = node_path.join(current_dir, 'fleur.json');
+                if (existsSync(config_path))
+                {
+                    try
+                    {
+                        const config = JSON.parse(await Bun.file(config_path).text());
+                        aliases = config.aliases || {};
+                    }
+                    catch
+                    {
+                        // Ignore parse errors
+                    }
+                }
+
+                const source_text = use_stdin
+                    ? readFileSync(0, "utf-8")
+                    : await Bun.file(absolute_path).text();
+
+                try
+                {
+                    const tokens = tokenize(source_text);
+                    const parser = new Parser(tokens, {base_dir: current_dir, aliases, file_path: absolute_path});
+                    parser.parse();
+
+                    if (json_output)
+                    {
+                        console.log(JSON.stringify({ok: true}));
+                    }
+                    else
+                    {
+                        console.log(`ok: ${absolute_path}`);
+                    }
+                }
+                catch (e)
+                {
+                    if (e instanceof FleurError)
+                    {
+                        const error = e.value as ErrorValue;
+                        error.source ??= source_text;
+                        error.file ??= absolute_path;
+
+                        if (json_output)
+                        {
+                            const error_type = error.error_type === "Error" ? "Runtime" : (error.error_type || "Runtime");
+                            console.log(JSON.stringify({
+                                ok:    false,
+                                error: {
+                                    type:     error_type,
+                                    message:  error.message,
+                                    line:     error.line ?? null,
+                                    column:   error.column ?? null,
+                                    file:     error.file ?? absolute_path,
+                                    metadata: error.metadata ?? null
+                                }
+                            }));
+                        }
+                        else
+                        {
+                            console.error(format_pretty_error(error));
+                        }
+                        process.exit(1);
+                    }
+
+                    if (json_output)
+                    {
+                        console.log(JSON.stringify({
+                            ok:    false,
+                            error: {
+                                type:    "Internal",
+                                message: e?.message ?? String(e),
+                                line:    null,
+                                column:  null,
+                                file:    absolute_path,
+                                metadata: null
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        console.error(e);
+                    }
+                    process.exit(1);
                 }
                 break;
             }
@@ -342,7 +469,8 @@ const main = async () =>
                 const BOLD = '\x1b[1m';
 
                 const commands = [
-                    {cmd: ['run', '[.flr file] [--optimize, --ast] [args...]', '  Executes a .flr file.'], color: YELLOW},
+                    {cmd: ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file.'], color: YELLOW},
+                    {cmd: ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file without executing it.'], color: YELLOW},
                     {cmd: ['pkg', '[init | install | add | version]', '    Manage Fleur packages.'], color: CYAN},
                     {cmd: ['repl', '[.flr file]', '\t      Runs a live REPL, optionally preloading a file.'], color: CYAN},
                     {cmd: ['help', '', '\t      Displays all available commands.'], color: GREEN},
