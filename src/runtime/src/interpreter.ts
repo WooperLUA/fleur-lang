@@ -1321,6 +1321,111 @@ const evaluate_struct_literal = (expr: StructLiteral, env: Environment): Runtime
     } as StructValue;
 };
 
+export const call_callable = (
+    func: RuntimeValue,
+    args: RuntimeValue[],
+    this_val: RuntimeValue | null = null
+): RuntimeValue =>
+{
+    if (func.type === RuntimeValueType.NativeFunction)
+    {
+        const nativeFunc = func as NativeFunctionValue;
+        let finalArgs = args;
+
+        // This automatically passes the (array | set | struct) instance as the first argument to the method
+        if (nativeFunc.is_method && this_val)
+        {
+            finalArgs = [this_val, ...args];
+        }
+
+        return nativeFunc.call(finalArgs);
+    }
+
+    if (func.type === RuntimeValueType.Function || func.type === RuntimeValueType.Procedure)
+    {
+        const fn = func as (FunctionValue | ProcedureValue);
+        if (args.length > fn.parameters.length)
+        {
+            throw_exception({
+                type:    "Runtime",
+                message: `Function '${fn.identifier}' expected at most ${fn.parameters.length} arguments, got ${args.length}.`
+            });
+        }
+
+        const call_env = new Environment(fn.env);
+        if (this_val)
+        {
+            call_env.declare("this", this_val, true);
+        }
+
+        for (let i = 0; i < fn.parameters.length; i++)
+        {
+            const param = fn.parameters[i]!;
+            let arg_val = args[i];
+
+            // argument was not provided by the caller
+            if (arg_val === undefined)
+            {
+                if (param.default_value)
+                {
+                    // Evaluate defaults in the call environment so they can
+                    // reference parameters declared before this one.
+                    arg_val = evaluate(param.default_value, call_env);
+                }
+                else
+                {
+                    throw_exception({
+                        type:    "Runtime",
+                        message: `Missing required argument '${param.name}' in call to '${fn.identifier}'.`
+                    });
+                }
+            }
+
+            if (param.type_annotation)
+            {
+                validate_runtime_type(arg_val!, param.type_annotation.names, `argument '${param.name}'`);
+            }
+
+            call_env.declare(param.name, arg_val!, false, param.type_annotation?.names);
+        }
+
+        const result = execute(fn.body, call_env);
+        if (result.type === RuntimeValueType.Break || result.type === RuntimeValueType.Continue)
+        {
+            throw_exception({
+                type:    "Runtime",
+                message: "break and continue cannot be used inside functions or procedures."
+            });
+        }
+
+        if (result.type === RuntimeValueType.Return)
+        {
+            const return_val = (result as ReturnValue).value;
+
+            if (fn.type === RuntimeValueType.Function && (fn as any).return_type)
+            {
+                validate_runtime_type(return_val, (fn as any).return_type.names, `return value of '${fn.identifier}'`);
+            }
+
+            return return_val;
+        }
+
+        if (fn.type === RuntimeValueType.Procedure || (fn as FunctionValue).is_method)
+        {
+            return {type: RuntimeValueType.Null, value: null};
+        }
+
+        // fallback.
+        return result;
+    }
+
+    throw_exception({
+        type:    "Runtime",
+        message: "Callee is not a function or procedure."
+    });
+    return {type: RuntimeValueType.Null, value: null};
+};
+
 const evaluate_call_expression = (expr: CallExpression, env: Environment): RuntimeValue =>
 {
     let func: RuntimeValue = {type: RuntimeValueType.Null, value: null};
@@ -1451,104 +1556,7 @@ const evaluate_call_expression = (expr: CallExpression, env: Environment): Runti
 
     args = expr.arguments.map(a => evaluate(a, env));
 
-    if (func.type === RuntimeValueType.NativeFunction)
-    {
-        const nativeFunc = func as NativeFunctionValue;
-        let finalArgs = args;
-
-        // This automatically passes the (array | set | struct) instance as the first argument to the method
-        if (nativeFunc.is_method && this_val)
-        {
-            finalArgs = [this_val, ...args];
-        }
-
-        return nativeFunc.call(finalArgs);
-    }
-
-    if (func.type === RuntimeValueType.Function || func.type === RuntimeValueType.Procedure)
-    {
-        const fn = func as (FunctionValue | ProcedureValue);
-        if (args.length > fn.parameters.length)
-        {
-            throw_exception({
-                type:    "Runtime",
-                message: `Function '${fn.identifier}' expected at most ${fn.parameters.length} arguments, got ${args.length}.`
-            });
-        }
-
-        const call_env = new Environment(fn.env);
-        if (this_val)
-        {
-            call_env.declare("this", this_val, true);
-        }
-
-        for (let i = 0; i < fn.parameters.length; i++)
-        {
-            const param = fn.parameters[i]!;
-            let arg_val = args[i];
-
-            // argument was not provided by the caller
-            if (arg_val === undefined)
-            {
-                if (param.default_value)
-                {
-                    // Evaluate defaults in the call environment so they can
-                    // reference parameters declared before this one.
-                    arg_val = evaluate(param.default_value, call_env);
-                }
-                else
-                {
-                    throw_exception({
-                        type:    "Runtime",
-                        message: `Missing required argument '${param.name}' in call to '${fn.identifier}'.`
-                    });
-                }
-            }
-
-            if (param.type_annotation)
-            {
-                validate_runtime_type(arg_val!, param.type_annotation.names, `argument '${param.name}'`);
-            }
-
-            call_env.declare(param.name, arg_val!, false, param.type_annotation?.names);
-        }
-
-        const result = execute(fn.body, call_env);
-        if (result.type === RuntimeValueType.Break || result.type === RuntimeValueType.Continue)
-        {
-            throw_exception({
-                type:    "Runtime",
-                message: "break and continue cannot be used inside functions or procedures."
-            });
-        }
-
-
-        if (result.type === RuntimeValueType.Return)
-        {
-            const return_val = (result as ReturnValue).value;
-
-            if (fn.type === RuntimeValueType.Function && (fn as any).return_type)
-            {
-                validate_runtime_type(return_val, (fn as any).return_type.names, `return value of '${fn.identifier}'`);
-            }
-
-            return return_val;
-        }
-
-        if (fn.type === RuntimeValueType.Procedure || (fn as FunctionValue).is_method)
-        {
-            return {type: RuntimeValueType.Null, value: null};
-        }
-
-        // fallback.
-        return result;
-    }
-
-    throw_exception({
-        type:    "Runtime",
-        message: "Callee is not a function or procedure."
-    });
-    return {type: RuntimeValueType.Null, value: null};
+    return call_callable(func, args, this_val);
 };
 
 const evaluate_member_expression = (expr: MemberExpression, env: Environment): RuntimeValue =>

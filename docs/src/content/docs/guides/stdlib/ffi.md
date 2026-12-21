@@ -17,6 +17,8 @@ Call functions from native C libraries.
 |:----------------------------|:------------|:--------------------------------------------------------------------------------------------|
 | `open(path, signatures)`    | `Struct`    | Loads the native library at `path`. `signatures` maps symbol names to C-style signatures.   |
 | `close(lib)`                | `Null`      | Closes a library returned by `ffi::open`. Safe to call more than once.                       |
+| `callback(fn, signature)`   | `Number`    | Wraps a Fleur function or procedure as a C function pointer with the given signature.        |
+| `close_callback(ptr)`       | `Null`      | Releases a callback created by `ffi::callback`. Do not use the pointer afterwards.            |
 | `read_string(ptr, length?)` | `String`    | Reads a UTF-8 C string from the memory address `ptr`.                                       |
 | `read_bytes(ptr, length)`   | `Array`     | Reads `length` bytes from the memory address `ptr` and returns them as numbers.              |
 | `write_bytes(ptr, bytes)`   | `Null`      | Writes an array of byte values to the memory address `ptr`.                                 |
@@ -91,6 +93,38 @@ io::print(ffi::read_string(mem));    // "Hi"
 lib::free(mem);
 
 ffi::close(lib);
+```
+
+### Callbacks
+
+C function pointers, such as event handlers, can be passed with `ffi::callback`. The handler receives the C arguments as Fleur values and its return value is converted to the declared return type. Release callbacks with `ffi::close_callback` when they are no longer needed.
+
+```flr
+const libc = ffi::open("msvcrt.dll", {
+    "qsort": "void(ptr, u64, u64, ptr)",
+    "malloc": "ptr(u64)",
+    "free":   "void(ptr)"
+});
+
+func read_i32(ptr) {
+    const bytes = ffi::read_bytes(ptr, 4);
+    return bytes[0] + bytes[1] * 256 + bytes[2] * 65536 + bytes[3] * 16777216;
+}
+
+const buffer = libc::malloc(12);
+ffi::write_bytes(buffer, [3, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
+
+const compare = ffi::callback(func(a, b) {
+    const x = read_i32(a);
+    const y = read_i32(b);
+    if x < y return -1;
+    if x > y return 1;
+    return 0;
+}, "int(ptr, ptr)");
+
+libc::qsort(buffer, 3, 4, compare);
+libc::free(buffer);
+ffi::close_callback(compare);
 ```
 
 :::caution

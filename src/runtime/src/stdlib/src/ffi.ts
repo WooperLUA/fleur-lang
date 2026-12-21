@@ -1,17 +1,20 @@
 import {
     type ArrayValue,
     type BooleanValue,
+    type FunctionValue,
     type MapValue,
     type NativeFunctionValue,
     type NullValue,
     type NumberValue,
+    type ProcedureValue,
     type RuntimeValue,
     RuntimeValueType,
     type StringValue,
     type StructValue,
 } from "@types";
 import {check_arg_type, check_args_length, throw_exception} from "@utils";
-import {CString, dlopen, suffix, toArrayBuffer} from "bun:ffi";
+import {CString, dlopen, JSCallback, suffix, toArrayBuffer} from "bun:ffi";
+import {call_callable} from "@runtime";
 
 type FfiTypeKind = "int" | "float" | "bool" | "ptr" | "cstring" | "void";
 
@@ -85,6 +88,13 @@ type LibraryState = {
 
 const library_states = new WeakMap<StructValue, LibraryState>();
 
+type CallbackState = {
+    callback: JSCallback;
+    handler: RuntimeValue;
+};
+
+const callback_states = new Map<number, CallbackState>();
+
 const null_value = (): NullValue => ({type: RuntimeValueType.Null, value: null});
 
 const get_entries = (value: RuntimeValue, context: string): [string, RuntimeValue][] =>
@@ -118,6 +128,57 @@ const get_entries = (value: RuntimeValue, context: string): [string, RuntimeValu
     return [];
 };
 
+const parse_signature = (raw_signature: string, def_context: string): Omit<ParsedSymbol, "name"> =>
+{
+    const signature = raw_signature.trim();
+    const open_paren = signature.indexOf("(");
+
+    if (open_paren <= 0 || !signature.endsWith(")"))
+    {
+        throw_exception({
+            type:    "Runtime",
+            message: `${def_context} has invalid signature '${signature}'. Expected "return_type(arg1, arg2)".`,
+        });
+    }
+
+    const returns = signature.slice(0, open_paren).trim();
+    const args_part = signature.slice(open_paren + 1, -1).trim();
+
+    if (returns.length === 0 || args_part.includes("(") || args_part.includes(")"))
+    {
+        throw_exception({
+            type:    "Runtime",
+            message: `${def_context} has invalid signature '${signature}'. Expected "return_type(arg1, arg2)".`,
+        });
+    }
+
+    const returns_kind = classify_type(returns, `${def_context} return type`, true);
+    const args: ParsedArg[] = [];
+
+    if (args_part.length > 0)
+    {
+        const raw_args = args_part.split(",");
+        for (let i = 0; i < raw_args.length; i++)
+        {
+            const type_name = raw_args[i]!.trim();
+            if (type_name.length === 0)
+            {
+                throw_exception({
+                    type:    "Runtime",
+                    message: `${def_context} has an empty argument type in signature '${signature}'.`,
+                });
+            }
+
+            args.push({
+                type: type_name,
+                kind: classify_type(type_name, `${def_context} argument ${i + 1}`, false),
+            });
+        }
+    }
+
+    return {args, returns, returns_kind};
+};
+
 const parse_symbols = (symbols: RuntimeValue, context: string): ParsedSymbol[] =>
 {
     const entries = get_entries(symbols, `${context} symbols`);
@@ -135,57 +196,9 @@ const parse_symbols = (symbols: RuntimeValue, context: string): ParsedSymbol[] =
             });
         }
 
-        const signature = (value as StringValue).value.trim();
-        const open_paren = signature.indexOf("(");
-
-        if (open_paren <= 0 || !signature.endsWith(")"))
-        {
-            throw_exception({
-                type:    "Runtime",
-                message: `${def_context} has invalid signature '${signature}'. Expected "return_type(arg1, arg2)".`,
-            });
-        }
-
-        const returns = signature.slice(0, open_paren).trim();
-        const args_part = signature.slice(open_paren + 1, -1).trim();
-
-        if (returns.length === 0 || args_part.includes("(") || args_part.includes(")"))
-        {
-            throw_exception({
-                type:    "Runtime",
-                message: `${def_context} has invalid signature '${signature}'. Expected "return_type(arg1, arg2)".`,
-            });
-        }
-
-        const returns_kind = classify_type(returns, `${def_context} return type`, true);
-        const args: ParsedArg[] = [];
-
-        if (args_part.length > 0)
-        {
-            const raw_args = args_part.split(",");
-            for (let i = 0; i < raw_args.length; i++)
-            {
-                const type_name = raw_args[i]!.trim();
-                if (type_name.length === 0)
-                {
-                    throw_exception({
-                        type:    "Runtime",
-                        message: `${def_context} has an empty argument type in signature '${signature}'.`,
-                    });
-                }
-
-                args.push({
-                    type: type_name,
-                    kind: classify_type(type_name, `${def_context} argument ${i + 1}`, false),
-                });
-            }
-        }
-
         parsed.push({
             name,
-            args,
-            returns,
-            returns_kind,
+            ...parse_signature((value as StringValue).value, def_context),
         });
     }
 
@@ -344,6 +357,96 @@ const ffi_result_to_fleur = (value: any, kind: FfiTypeKind): RuntimeValue =>
     return null_value();
 };
 
+const callback_arg_to_number = (value: any): number =>
+{
+    if (typeof value === "number") return value;
+    if (typeof value === "bigint") return Number(value);
+    if (value && typeof value === "object")
+    {
+        if (typeof value.ptr === "number") return value.ptr;
+        if (typeof value.ptr === "bigint") return Number(value.ptr);
+    }
+    return Number(value);
+};
+
+const callback_arg_to_fleur = (value: any, kind: FfiTypeKind): RuntimeValue =>
+{
+    switch (kind)
+    {
+        case "int":
+        case "float":
+            return {type: RuntimeValueType.Number, value: callback_arg_to_number(value ?? 0)} as NumberValue;
+        case "bool":
+            return {type: RuntimeValueType.Boolean, value: Boolean(value)} as BooleanValue;
+        case "ptr":
+            if (value === null || value === undefined) return null_value();
+            return {type: RuntimeValueType.Number, value: callback_arg_to_number(value)} as NumberValue;
+        case "cstring":
+            if (value === null || value === undefined) return null_value();
+            if (typeof value === "string") return {type: RuntimeValueType.String, value} as StringValue;
+            try
+            {
+                return {type: RuntimeValueType.String, value: new CString(value)} as StringValue;
+            }
+            catch
+            {
+                return null_value();
+            }
+        case "void":
+            return null_value();
+    }
+    return null_value();
+};
+
+const callback_return_to_ffi = (value: RuntimeValue, kind: FfiTypeKind, context: string): any =>
+{
+    switch (kind)
+    {
+        case "void":
+            return undefined;
+        case "int":
+        case "float":
+            if (value.type === RuntimeValueType.Number) return (value as NumberValue).value;
+            if (value.type === RuntimeValueType.Null) return 0;
+            throw_exception({
+                type:    "Runtime",
+                message: `${context} expects the callback to return a Number, got ${value.type}.`,
+            });
+            return 0;
+        case "bool":
+            if (value.type === RuntimeValueType.Boolean) return (value as BooleanValue).value;
+            if (value.type === RuntimeValueType.Null) return false;
+            throw_exception({
+                type:    "Runtime",
+                message: `${context} expects the callback to return a Boolean, got ${value.type}.`,
+            });
+            return false;
+        case "ptr":
+            if (value.type === RuntimeValueType.Null) return null;
+            if (value.type === RuntimeValueType.Number) return (value as NumberValue).value;
+            if (value.type === RuntimeValueType.String)
+            {
+                return new TextEncoder().encode((value as StringValue).value + "\0");
+            }
+            if (value.type === RuntimeValueType.Array)
+            {
+                return array_to_bytes(value as ArrayValue, context, false);
+            }
+            throw_exception({
+                type:    "Runtime",
+                message: `${context} expects the callback to return a Number pointer, String, byte Array, or Null, got ${value.type}.`,
+            });
+            return null;
+        case "cstring":
+            throw_exception({
+                type:    "Runtime",
+                message: `${context} does not support callbacks that return 'cstring'.`,
+            });
+            return null;
+    }
+    return undefined;
+};
+
 const make_symbol_function = (
     native_symbols: Record<string, (...args: any[]) => any>,
     def: ParsedSymbol,
@@ -485,6 +588,117 @@ export const ffi: StructValue = {
                           check_arg_type(args[0]!, RuntimeValueType.String, "ffi::open");
                           const path = (args[0] as StringValue).value;
                           return open_library(path, args[1]!, "ffi::open");
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "callback",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 2, "ffi::callback");
+                          const handler = args[0]!;
+                          if (
+                              handler.type !== RuntimeValueType.Function &&
+                              handler.type !== RuntimeValueType.Procedure &&
+                              handler.type !== RuntimeValueType.NativeFunction
+                          )
+                          {
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `ffi::callback expects a function or procedure as its first argument, got ${handler.type}.`,
+                              });
+                          }
+                          check_arg_type(args[1]!, RuntimeValueType.String, "ffi::callback");
+
+                          const signature = (args[1] as StringValue).value;
+                          const def = parse_signature(signature, "ffi::callback");
+                          const context = `ffi::callback(${signature.trim()})`;
+
+                          if (def.returns_kind === "cstring")
+                          {
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `${context} does not support 'cstring' return types.`,
+                              });
+                          }
+
+                          const handler_param_count =
+                              handler.type === RuntimeValueType.Function ||
+                              handler.type === RuntimeValueType.Procedure
+                                  ? (handler as FunctionValue | ProcedureValue).parameters.length
+                                  : null;
+
+                          let js_callback: JSCallback;
+                          try
+                          {
+                              js_callback = new JSCallback(
+                                  (...callback_args: any[]) =>
+                                  {
+                                      let fleur_args = def.args.map((arg_def, i) =>
+                                          callback_arg_to_fleur(callback_args[i], arg_def.kind));
+                                      if (handler_param_count !== null && fleur_args.length > handler_param_count)
+                                      {
+                                          fleur_args = fleur_args.slice(0, handler_param_count);
+                                      }
+                                      const result = call_callable(handler, fleur_args);
+                                      return callback_return_to_ffi(result, def.returns_kind, context);
+                                  },
+                                  {
+                                      args:    def.args.map(arg_def => arg_def.type),
+                                      returns: def.returns,
+                                  } as any,
+                              );
+                          }
+                          catch (e: any)
+                          {
+                              if (e?.name === "FleurError") throw e;
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `${context} failed: ${e?.message ?? String(e)}`,
+                              });
+                              return null_value();
+                          }
+
+                          if (js_callback.ptr === null)
+                          {
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `${context} failed to create a native callback pointer.`,
+                              });
+                              return null_value();
+                          }
+
+                          const address = Number(js_callback.ptr);
+                          callback_states.set(address, {callback: js_callback, handler});
+                          return {type: RuntimeValueType.Number, value: address} as NumberValue;
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "close_callback",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "ffi::close_callback");
+                          check_arg_type(args[0]!, RuntimeValueType.Number, "ffi::close_callback");
+
+                          const address = (args[0] as NumberValue).value;
+                          const state = callback_states.get(address);
+                          if (!state)
+                          {
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: "ffi::close_callback expects a pointer returned by ffi::callback.",
+                              });
+                              return null_value();
+                          }
+
+                          state.callback.close();
+                          callback_states.delete(address);
+                          return null_value();
                       },
             } as NativeFunctionValue,
         ],
