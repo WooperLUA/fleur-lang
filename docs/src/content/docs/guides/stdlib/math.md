@@ -7,12 +7,12 @@ Provides mathematical constants and functions.
 
 ## Properties
 
-| Member     | Description                                                        |
-|:-----------|:-------------------------------------------------------------------|
-| `PI`       | The ratio of a circle's circumference to its diameter (~3.14159).  |
-| `E`        | Euler's number, the base of natural logarithms `e` (~2.718).       |
-| `TAU`      | The ratio of the circumference to the radius of a circle  (~2π).   |
-| `INF`      | The numeric value representing infinity.                           |
+| Member | Description                                                       |
+|:-------|:------------------------------------------------------------------|
+| `PI`   | The ratio of a circle's circumference to its diameter (~3.14159). |
+| `E`    | Euler's number, the base of natural logarithms `e` (~2.718).      |
+| `TAU`  | The ratio of the circumference to the radius of a circle  (~2π).  |
+| `INF`  | The numeric value representing infinity.                          |
 
 ## Methods
 
@@ -38,6 +38,8 @@ Provides mathematical constants and functions.
 | `int(x)`          | `Number`    | Parses a number `x` into an integer (truncating decimals).                                                                           |
 | `clamp(x, range)` | `Number`    | Clamps the value `x` to be within the `range` (e.g., `math::clamp(15, 0..10)` returns `10`).                                         |
 | `sum(ds)`         | `Number`    | Reduces an `array`, `set` or `range` to a sum *or throws an `error` if the `array` or `set` contains anything other than `numbers`*. |
+| `exp(x)`          | `Number`    | Returns `e` raised to the power of `x`.                                                                                              |
+
 ### Examples
 
 ```flr

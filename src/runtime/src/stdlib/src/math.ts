@@ -424,6 +424,20 @@ export const math: StructValue = {
                                } as NumberValue;
                            },
             } as NativeFunctionValue,
-        ]
+        ],
+        [
+            "exp",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "math::exp");
+                          check_arg_type(args[0]!, RuntimeValueType.Number, "math::exp");
+
+                          const num_value = (args[0] as NumberValue).value;
+                          return {type: RuntimeValueType.Number, value: Math.exp(num_value)};
+                      }
+            } as NativeFunctionValue
+        ],
     ]),
 };
