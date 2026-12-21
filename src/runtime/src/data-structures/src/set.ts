@@ -12,6 +12,7 @@ import {
 } from "@types";
 import {
     call_fleur_function,
+    call_fleur_function_with_index,
     check_arg_type,
     check_args_length,
     check_mutability,
@@ -924,9 +925,9 @@ export const set: StructValue = {
                                const func = args[1] as FunctionValue | NativeFunctionValue;
 
                                const mapped_elements: RuntimeValue[] = [];
-                               for (const el of set.elements)
+                               for (let i = 0; i < set.elements.length; i++)
                                {
-                                   mapped_elements.push(call_fleur_function(func, [el]));
+                                   mapped_elements.push(call_fleur_function_with_index(func, set.elements[i]!, i));
                                }
 
                                const unique_elements: RuntimeValue[] = [];
@@ -959,9 +960,9 @@ export const set: StructValue = {
                                const func = args[1] as FunctionValue | NativeFunctionValue;
 
                                const mapped_elements: RuntimeValue[] = [];
-                               for (const el of set.elements)
+                               for (let i = 0; i < set.elements.length; i++)
                                {
-                                   mapped_elements.push(call_fleur_function(func, [el]));
+                                   mapped_elements.push(call_fleur_function_with_index(func, set.elements[i]!, i));
                                }
 
                                const unique_elements: RuntimeValue[] = [];

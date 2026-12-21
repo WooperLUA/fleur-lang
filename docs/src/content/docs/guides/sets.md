@@ -61,8 +61,8 @@ const deduplicated = #[1, 2, 1, 3]; // Set(1, 2, 3)
 | `group(size)`                         | `Set`         | Splits the elements of the set directly in place into sub-sets of a specified group `size`. `size` must be greater than 0                                       |
 | `grouped(size)`                       | `Set`         | Returns a new set being the original set splitted into sub-sets of a specified group `size`. `size` must be greater than 0                                      |
 | `empty()`                             | `Boolean`     | Returns if the set is empty.                                                                                                                                    |  
-| `map(func)`                           | `Set`         | Replaces every element with the result of `func(element)`, then removes any duplicates. Mutates the set. Returns the set.                                       |  
-| `mapped(func)`                        | `Set`         | Returns a new set where every element is replaced by the result of `func(element)`, with duplicates removed. The original set is left untouched.                |  
+| `map(func)`                           | `Set`         | Replaces every element with the result of `func(element, index?)`, then removes any duplicates. Mutates the set. Returns the set.                                |  
+| `mapped(func)`                        | `Set`         | Returns a new set where every element is replaced by the result of `func(element, index?)`, with duplicates removed. The original set is left untouched.         |  
 | `filter(predicate)`                   | `Set`         | Keeps only the elements for which `predicate(element)` returns `true`. Mutates the set. Returns the set.                                                        |  
 | `filtered(predicate)`                 | `Set`         | Returns a new set containing only the elements for which `predicate(element)` returns `true`. The original set is left untouched.                               |  
 
@@ -72,4 +72,8 @@ The `+` operator concatenates two sets into a new set, removing duplicates: `Set
 
 :::note
 `set[range]` is shorthand for `set::sliced(range)`: it returns a new set containing that portion of the set without modifying the original.
+:::
+
+:::note
+The `map` and `mapped` callbacks can optionally take a second parameter to receive the element's index: `func(element, index)`.
 :::

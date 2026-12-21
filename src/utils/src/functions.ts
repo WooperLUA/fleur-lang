@@ -40,3 +40,20 @@ export const call_fleur_function = (func: FunctionValue | NativeFunctionValue, a
 
     return result;
 };
+
+export const call_fleur_function_with_index = (
+    func: FunctionValue | NativeFunctionValue,
+    value: RuntimeValue,
+    index: number
+): RuntimeValue =>
+{
+    if (func.type === RuntimeValueType.NativeFunction)
+    {
+        return call_fleur_function(func, [value]);
+    }
+
+    return call_fleur_function(func, [
+        value,
+        {type: RuntimeValueType.Number, value: index} as RuntimeValue,
+    ]);
+};
