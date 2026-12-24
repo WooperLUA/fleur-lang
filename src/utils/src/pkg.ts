@@ -1,4 +1,5 @@
 import node_path from "node:path";
+import {ANSI} from "./ansi";
 
 export const parse_project_config = async () =>
 {
@@ -7,7 +8,7 @@ export const parse_project_config = async () =>
 
     if (!await file.exists())
     {
-        console.error("\x1b[31m[fleur] -> Local fleur.json not found. Run 'fleur pkg init' first.\x1b[0m");
+        console.error(`${ANSI.RED}[fleur] -> Local fleur.json not found. Run 'fleur pkg init' first.${ANSI.RESET}`);
         process.exit(1);
     }
 

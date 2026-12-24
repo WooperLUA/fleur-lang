@@ -1,6 +1,6 @@
 import {tokenize, Parser} from "@compiler";
 import {interpret, create_global_env} from "./interpreter";
-import {FleurError, format_pretty_error, stringify_value} from "@utils";
+import {ANSI, FleurError, format_pretty_error, stringify_value} from "@utils";
 import {type ErrorValue, RuntimeValueType} from "@types";
 import * as node_path from "node:path";
 import * as node_fs from "node:fs";
@@ -40,8 +40,8 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
     const type_aliases = new Map<string, string[]>();
 
     console.clear();
-    console.log("\x1b[33m\x1b[1mFleur REPL\x1b[0m");
-    console.log("\x1b[90mType 'exit' or press Ctrl+C to quit.\x1b[0m");
+    console.log(`${ANSI.YELLOW}${ANSI.BOLD}Fleur REPL${ANSI.RESET}`);
+    console.log(`${ANSI.GRAY}Type 'exit' or press Ctrl+C to quit.${ANSI.RESET}`);
 
     const load_file = async (target_env: typeof env, action: "load" | "reload"): Promise<boolean> =>
     {
@@ -61,12 +61,12 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
             interpret(ast, target_env);
 
             const verb = action === "load" ? "loaded in REPL" : "reloaded";
-            console.log(`\x1b[36m'${file_path}'\x1b[0m ${verb}.`);
+            console.log(`${ANSI.CYAN}'${file_path}'${ANSI.RESET} ${verb}.`);
             return true;
         }
         catch (e: any)
         {
-            console.error(`\x1b[31m[fleur] -> Failed to ${action} '${file_path}':\x1b[0m`);
+            console.error(`${ANSI.RED}[fleur] -> Failed to ${action} '${file_path}':${ANSI.RESET}`);
             print_exception(e, source, file_path);
             return false;
         }
@@ -87,7 +87,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
         input:  process.stdin,
         output: process.stdout
     });
-    rl.setPrompt("\x1b[36m[fleur] >\x1b[0m ");
+    rl.setPrompt(`${ANSI.CYAN}[fleur] >${ANSI.RESET} `);
 
     const prompt = () => rl.prompt(true);
 

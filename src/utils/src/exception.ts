@@ -1,5 +1,6 @@
 import type {ErrorValue, Exception, RuntimeValue} from "@types";
 import {RuntimeValueType} from "@types";
+import {ANSI} from "./ansi";
 
 export class FleurError extends Error
 {
@@ -26,10 +27,7 @@ export const throw_exception = (err: Exception) =>
 
 export const format_pretty_error = (err: ErrorValue): string =>
 {
-    const RESET = "\x1b[0m";
-    const RED = "\x1b[31m";
-    const BOLD = "\x1b[1m";
-    const GRAY = "\x1b[90m";
+    const {RESET, RED, BOLD, GRAY} = ANSI;
 
     // 1. Header: Use the preserved error_type, fallback to "Runtime"
     const errorType = err.error_type === "Error" ? "Runtime" : (err.error_type || "Runtime");

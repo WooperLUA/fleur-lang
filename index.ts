@@ -1,4 +1,4 @@
-import {FleurError, format_pretty_error, parse_project_config, throw_exception} from "@utils";
+import {ANSI, FleurError, format_pretty_error, parse_project_config, throw_exception} from "@utils";
 import {tokenize, Parser, optimize_statement} from "@compiler";
 import {interpret, create_global_env, start_repl} from "@runtime";
 import {type ErrorValue} from "@types";
@@ -71,7 +71,7 @@ const main = async () =>
                 const config_path = node_path.join(current_dir, 'fleur.json');
                 if (existsSync(config_path))
                 {
-                    console.log(`\x1b[36m'fleur.json' detected and loaded at \"${config_path}\"\x1b[0m`);
+                    console.log(`${ANSI.CYAN}'fleur.json' detected and loaded at \"${config_path}\"${ANSI.RESET}`);
                     try
                     {
                         const config = JSON.parse(await Bun.file(config_path).text());
@@ -321,7 +321,7 @@ const main = async () =>
 
                     if (await file.exists())
                     {
-                        console.error("\x1b[31m[fleur] -> fleur.json already exists in this directory.\x1b[0m");
+                        console.error(`${ANSI.RED}[fleur] -> fleur.json already exists in this directory.${ANSI.RESET}`);
                         process.exit(1);
                     }
 
@@ -339,7 +339,7 @@ const main = async () =>
                     if (!existsSync(src_path)) mkdirSync(src_path, {recursive: true})
                     if (!existsSync(public_index_path)) await Bun.write(public_index_path, "// index.flr should be used in libraries to import public functions, procedures, structs... and to re-export them in a single place for easier imports.");
                     if (!existsSync(entry_point_path)) await Bun.write(entry_point_path, "io::print(\"Hello, fleur !\");");
-                    console.log("\x1b[32mSuccessfully created the fleur project\x1b[0m");
+                    console.log(`${ANSI.GREEN}Successfully created the fleur project${ANSI.RESET}`);
                 }
                 else if (sub_cmd === 'install')
                 {
@@ -349,7 +349,7 @@ const main = async () =>
                 {
                     if (!args[2])
                     {
-                        console.error("\x1b[31m[fleur] -> Usage: fleur pkg add <git-url>\x1b[0m");
+                        console.error(`${ANSI.RED}[fleur] -> Usage: fleur pkg add <git-url>${ANSI.RESET}`);
                         process.exit(1);
                     }
 
@@ -364,14 +364,14 @@ const main = async () =>
 
                     if (!existsSync(temp_target_dir))
                     {
-                        console.log(`\x1b[33mFetching repository to read package name...\x1b[0m`);
+                        console.log(`${ANSI.YELLOW}Fetching repository to read package name...${ANSI.RESET}`);
                         try
                         {
                             execSync(`git clone ${pkg_url} ${temp_target_dir}`, {stdio: 'inherit'});
                         }
                         catch (e)
                         {
-                            console.error(`\x1b[31mFailed to clone ${pkg_url}.\x1b[0m`);
+                            console.error(`${ANSI.RED}Failed to clone ${pkg_url}.${ANSI.RESET}`);
                             process.exit(1);
                         }
                     }
@@ -396,7 +396,7 @@ const main = async () =>
                     }
                     else
                     {
-                        console.log(`\x1b[33mWarning: Repository does not have a fleur.json. Falling back to URL name '${temp_name}'.\x1b[0m`);
+                        console.log(`${ANSI.YELLOW}Warning: Repository does not have a fleur.json. Falling back to URL name '${temp_name}'.${ANSI.RESET}`);
                     }
 
                     if (final_name !== temp_name)
@@ -406,12 +406,12 @@ const main = async () =>
                         if (existsSync(final_target_dir))
                         {
                             rmSync(temp_target_dir, {recursive: true, force: true});
-                            console.log(`\x1b[90mSkipping rename: '${final_name}' is already installed.\x1b[0m`);
+                            console.log(`${ANSI.GRAY}Skipping rename: '${final_name}' is already installed.${ANSI.RESET}`);
                         }
                         else
                         {
                             renameSync(temp_target_dir, final_target_dir);
-                            console.log(`\x1b[36mRenamed folder to match package name: '${final_name}'\x1b[0m`);
+                            console.log(`${ANSI.CYAN}Renamed folder to match package name: '${final_name}'${ANSI.RESET}`);
                         }
                     }
 
@@ -421,13 +421,13 @@ const main = async () =>
                     config.dependencies[final_name] = pkg_url;
                     await Bun.write(config_path, JSON.stringify(config, null, 2));
 
-                    console.log(`\x1b[32mSuccessfully added '${final_name}' to fleur.json\x1b[0m`);
+                    console.log(`${ANSI.GREEN}Successfully added '${final_name}' to fleur.json${ANSI.RESET}`);
                 }
                 else if (sub_cmd === 'version')
                 {
                     if (!args[2])
                     {
-                        console.error("\x1b[31m[fleur] -> Usage: fleur pkg version <major|minor|patch>\x1b[0m");
+                        console.error(`${ANSI.RED}[fleur] -> Usage: fleur pkg version <major|minor|patch>${ANSI.RESET}`);
                         process.exit(1);
                     }
 
@@ -449,7 +449,7 @@ const main = async () =>
                     }
                     if (index_to_change === -1)
                     {
-                        console.error("\x1b[31m[fleur] -> Usage: fleur pkg version <major|minor|patch>\x1b[0m");
+                        console.error(`${ANSI.RED}[fleur] -> Usage: fleur pkg version <major|minor|patch>${ANSI.RESET}`);
                         process.exit(1);
                     }
                     current_version[index_to_change]! = current_version[index_to_change]! + 1;
@@ -457,11 +457,11 @@ const main = async () =>
                     config.version = formated_version;
 
                     await Bun.write(config_path, JSON.stringify(config, null, 2));
-                    console.log(`\x1b[32mSuccessfully updated the project's version to '${formated_version}'\x1b[0m`);
+                    console.log(`${ANSI.GREEN}Successfully updated the project's version to '${formated_version}'${ANSI.RESET}`);
                 }
                 else
                 {
-                    console.error(`\x1b[31m[fleur] -> Unknown pkg command: '${sub_cmd}'\x1b[0m`);
+                    console.error(`${ANSI.RED}[fleur] -> Unknown pkg command: '${sub_cmd}'${ANSI.RESET}`);
                 }
                 break;
             }
@@ -473,7 +473,7 @@ const main = async () =>
 
                 if (!module || !method)
                 {
-                    console.error("\x1b[31m[fleur] -> Usage: fleur docs <module> <method>\x1b[0m");
+                    console.error(`${ANSI.RED}[fleur] -> Usage: fleur docs <module> <method>${ANSI.RESET}`);
                     process.exit(1);
                 }
 
@@ -535,7 +535,7 @@ const main = async () =>
 
                 if (doc_content === undefined)
                 {
-                    console.error(`\x1b[31m[fleur] -> Unknown documentation module '${module}'.\x1b[0m`);
+                    console.error(`${ANSI.RED}[fleur] -> Unknown documentation module '${module}'.${ANSI.RESET}`);
                     process.exit(1);
                 }
 
@@ -604,19 +604,58 @@ const main = async () =>
 
                 if (matches.length === 0)
                 {
-                    console.error(`\x1b[31m[fleur] -> No documentation found for '${method}' in module '${module}'.\x1b[0m`);
+                    console.error(`${ANSI.RED}[fleur] -> No documentation found for '${method}' in module '${module}'.${ANSI.RESET}`);
                     process.exit(1);
                 }
+
+                const paint_signature = (signature: string, fallback_namespace?: string): string =>
+                {
+                    const open = signature.indexOf('(');
+                    const head = open === -1 ? signature : signature.slice(0, open);
+                    const tail = open === -1 ? '' : signature.slice(open);
+
+                    const namespace_match = /^(.*)(::|\.)([^:.]+)$/.exec(head);
+                    const namespace = namespace_match ? namespace_match[1] : fallback_namespace;
+                    const separator = namespace_match
+                        ? namespace_match[2]
+                        : (fallback_namespace !== undefined ? (open === -1 ? '.' : '::') : undefined);
+                    const name = namespace_match ? namespace_match[3]! : head;
+
+                    let result = '';
+                    if (namespace !== undefined && separator !== undefined)
+                    {
+                        result += `${ANSI.CYAN}${namespace}${ANSI.GRAY}${separator}`;
+                    }
+                    result += `${ANSI.GREEN}${name}`;
+
+                    if (tail)
+                    {
+                        const close = tail.lastIndexOf(')');
+                        if (close === -1)
+                        {
+                            result += `${ANSI.GRAY}${tail}`;
+                        }
+                        else
+                        {
+                            const params = tail.slice(1, close);
+                            result += `${ANSI.GRAY}(${ANSI.WHITE}${params}${ANSI.GRAY})`;
+                            if (close < tail.length - 1)
+                            {
+                                result += `${ANSI.GRAY}${tail.slice(close + 1)}`;
+                            }
+                        }
+                    }
+
+                    return `${result}${ANSI.RESET}`;
+                };
 
                 for (const match of matches)
                 {
                     const has_namespace = match.signature.includes('::') || match.signature.includes('.');
-                    const display_signature = has_namespace
-                        ? match.signature
-                        : `${match.namespace}${match.signature.includes('(') ? '::' : '.'}${match.signature}`;
+                    const display_signature = paint_signature(match.signature, has_namespace ? undefined : match.namespace);
 
                     console.log(match.return_type
-                        ? `${display_signature} -> ${match.return_type}`
+                        ? `${display_signature} ${ANSI.GRAY}->${ANSI.CYAN} ${match.return_type}${ANSI.RESET}`
                         : display_signature);
 
                     if (match.description)
@@ -628,12 +667,7 @@ const main = async () =>
 
             case 'help':
             {
-                const RESET = '\x1b[0m';
-                const YELLOW = '\x1b[33m'
-                const GREEN = '\x1b[32m'
-                const CYAN = '\x1b[36m';
-                const GRAY = '\x1b[90m';
-                const BOLD = '\x1b[1m';
+                const {RESET, YELLOW, GREEN, CYAN, GRAY, BOLD} = ANSI;
 
                 const commands = [
                     {
@@ -681,7 +715,7 @@ const main = async () =>
     {
         if (e instanceof FleurError)
         {
-            console.error(`\x1b[31m[fleur] -> ${(e.value as ErrorValue).message}\x1b[0m`);
+            console.error(`${ANSI.RED}[fleur] -> ${(e.value as ErrorValue).message}${ANSI.RESET}`);
         }
         else if (e.message)
         {

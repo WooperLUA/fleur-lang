@@ -1,35 +1,17 @@
 import type {NativeFunctionValue, RuntimeValue, StructValue} from "@types";
 import {type NumberValue, RuntimeValueType, type StringValue} from "@types";
-import {check_arg_type, check_args_length} from "@utils";
-
-const ANSI_COLORS: Record<string, string> = {
-    "BLACK":     "\x1b[30m",
-    "RED":       "\x1b[31m",
-    "GREEN":     "\x1b[32m",
-    "YELLOW":    "\x1b[33m",
-    "BLUE":      "\x1b[34m",
-    "MAGENTA":   "\x1b[35m",
-    "CYAN":      "\x1b[36m",
-    "WHITE":     "\x1b[37m",
-    "GRAY":      "\x1b[90m",
-    "BG_RED":    "\x1b[41m",
-    "BG_GREEN":  "\x1b[42m",
-    "BG_YELLOW": "\x1b[43m",
-    "BG_BLUE":   "\x1b[44m",
-    "BOLD":      "\x1b[1m",
-    "UNDERLINE": "\x1b[4m",
-};
+import {ANSI, ANSI_COLORS, check_arg_type, check_args_length} from "@utils";
 
 const get_colored_char = (char: string, color: string | null): string =>
 {
     if (!color) return char;
 
     // Allow passing raw ANSI codes directly, or look up by name (e.g., "RED")
-    const code = color.startsWith('\x1b[') ? color : ANSI_COLORS[color.toUpperCase()];
+    const code = color.startsWith('\x1b[') ? color : ANSI_COLORS[color.toUpperCase() as keyof typeof ANSI_COLORS];
 
     if (code)
     {
-        return `${code}${char}\x1b[0m`; // \x1b[0m resets the color to prevent bleeding
+        return `${code}${char}${ANSI.RESET}`; // reset the color to prevent bleeding
     }
     return char;
 };
@@ -38,6 +20,10 @@ const tui_properties = new Map<string, RuntimeValue>();
 for (const [name, code] of Object.entries(ANSI_COLORS))
 {
     tui_properties.set(name, {type: RuntimeValueType.String, value: code});
+}
+for (const name of ["BOLD", "UNDERLINE"] as const)
+{
+    tui_properties.set(name, {type: RuntimeValueType.String, value: ANSI[name]});
 }
 
 const width = process.stdout.columns || 80;

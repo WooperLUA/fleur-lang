@@ -1,7 +1,7 @@
 import {execSync} from "node:child_process";
 import {existsSync, mkdirSync} from "node:fs";
 import * as node_path from "node:path";
-import {parse_project_config} from "@utils";
+import {ANSI, parse_project_config} from "@utils";
 
 export const run_install = async () =>
 {
@@ -18,7 +18,7 @@ export const run_install = async () =>
     const deps_dir = node_path.join(process.cwd(), '.fleur_deps');
     if (!existsSync(deps_dir)) mkdirSync(deps_dir);
 
-    console.log(`\x1b[36mInstalling ${dep_names.length} dependencies...\x1b[0m`);
+    console.log(`${ANSI.CYAN}Installing ${dep_names.length} dependencies...${ANSI.RESET}`);
 
     for (const name of dep_names)
     {
@@ -27,20 +27,20 @@ export const run_install = async () =>
 
         if (existsSync(target_dir))
         {
-            console.log(`\x1b[90mSkipping ${name} (already installed)\x1b[0m`);
+            console.log(`${ANSI.GRAY}Skipping ${name} (already installed)${ANSI.RESET}`);
             continue;
         }
 
-        console.log(`\x1b[33mFetching ${name} from ${url}...\x1b[0m`);
+        console.log(`${ANSI.YELLOW}Fetching ${name} from ${url}...${ANSI.RESET}`);
 
         try
         {
             execSync(`git clone ${url} ${target_dir}`, { stdio: 'inherit' });
-            console.log(`\x1b[32mSuccessfully installed ${name}\x1b[0m`);
+            console.log(`${ANSI.GREEN}Successfully installed ${name}${ANSI.RESET}`);
         }
         catch (e)
         {
-            console.error(`\x1b[31mFailed to install ${name}. Check the URL and your internet connection.\x1b[0m`);
+            console.error(`${ANSI.RED}Failed to install ${name}. Check the URL and your internet connection.${ANSI.RESET}`);
         }
     }
 };
