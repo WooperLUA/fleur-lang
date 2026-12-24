@@ -6,6 +6,7 @@ import * as node_path from "node:path";
 import {existsSync, mkdirSync, readFileSync, renameSync, rmSync} from "node:fs";
 import {execSync} from "node:child_process";
 import {run_install} from "@packet-manager";
+import {embedded_docs} from "./src/docs-bundle.ts";
 
 const main = async () =>
 {
@@ -93,7 +94,7 @@ const main = async () =>
 
                     if (should_show_tokens)
                     {
-                        console.log(JSON.stringify(tokens,null,2));
+                        console.log(JSON.stringify(tokens, null, 2));
                     }
 
                     if (should_optimize)
@@ -103,7 +104,7 @@ const main = async () =>
 
                     if (should_show_ast)
                     {
-                        console.log(JSON.stringify(ast,null,2));
+                        console.log(JSON.stringify(ast, null, 2));
                     }
 
                     const env = create_global_env(fleur_args, current_dir, aliases);
@@ -242,11 +243,11 @@ const main = async () =>
                         console.log(JSON.stringify({
                             ok:    false,
                             error: {
-                                type:    "Internal",
-                                message: e?.message ?? String(e),
-                                line:    null,
-                                column:  null,
-                                file:    absolute_path,
+                                type:     "Internal",
+                                message:  (e as Error)?.message ?? String(e),
+                                line:     null,
+                                column:   null,
+                                file:     absolute_path,
                                 metadata: null
                             }
                         }));
@@ -326,16 +327,16 @@ const main = async () =>
 
                     const default_config = {
                         name:         node_path.basename(process.cwd()),
-                        description: "an awesome fleur project.",
+                        description:  "an awesome fleur project.",
                         version:      "1.0.0",
                         dependencies: {},
-                        aliases: {
-                            "@" : "./src"
+                        aliases:      {
+                            "@": "./src"
                         }
                     };
 
                     await Bun.write(config_path, JSON.stringify(default_config, null, 2));
-                    if (!existsSync(src_path)) mkdirSync(src_path, { recursive: true })
+                    if (!existsSync(src_path)) mkdirSync(src_path, {recursive: true})
                     if (!existsSync(public_index_path)) await Bun.write(public_index_path, "// index.flr should be used in libraries to import public functions, procedures, structs... and to re-export them in a single place for easier imports.");
                     if (!existsSync(entry_point_path)) await Bun.write(entry_point_path, "io::print(\"Hello, fleur !\");");
                     console.log("\x1b[32mSuccessfully created the fleur project\x1b[0m");
@@ -436,9 +437,15 @@ const main = async () =>
                     let index_to_change = -1;
                     switch (version_selector)
                     {
-                        case 'major': index_to_change = 0; break;
-                        case 'minor': index_to_change = 1; break;
-                        case 'patch': index_to_change = 2; break;
+                        case 'major':
+                            index_to_change = 0;
+                            break;
+                        case 'minor':
+                            index_to_change = 1;
+                            break;
+                        case 'patch':
+                            index_to_change = 2;
+                            break;
                     }
                     if (index_to_change === -1)
                     {
@@ -459,6 +466,166 @@ const main = async () =>
                 break;
             }
 
+            case 'docs':
+            {
+                const module = args[1];
+                const method = args[2];
+
+                if (!module || !method)
+                {
+                    console.error("\x1b[31m[fleur] -> Usage: fleur docs <module> <method>\x1b[0m");
+                    process.exit(1);
+                }
+
+                let guides_root: string | undefined;
+                for (const start of [process.cwd(), import.meta.dir])
+                {
+                    let dir = start;
+                    while (true)
+                    {
+                        const candidate = node_path.join(dir, 'docs/src/content/docs/guides');
+                        if (existsSync(candidate))
+                        {
+                            guides_root = candidate;
+                            break;
+                        }
+
+                        const parent = node_path.dirname(dir);
+                        if (parent === dir) break;
+                        dir = parent;
+                    }
+
+                    if (guides_root) break;
+                }
+
+                const module_name = module.toLowerCase().replace(/\.md$/, '');
+                const candidates = [
+                    `stdlib/${module_name}.md`,
+                    `stdlib/${module_name}s.md`,
+                    `${module_name}.md`,
+                    `${module_name}s.md`,
+                ];
+
+                let doc_content: string | undefined;
+                if (guides_root)
+                {
+                    for (const candidate of candidates)
+                    {
+                        const candidate_path = node_path.join(guides_root, candidate);
+                        if (existsSync(candidate_path))
+                        {
+                            doc_content = readFileSync(candidate_path, 'utf8');
+                            break;
+                        }
+                    }
+                }
+
+                if (doc_content === undefined)
+                {
+                    for (const candidate of candidates)
+                    {
+                        const embedded = embedded_docs[candidate.replace(/\\/g, '/')];
+                        if (embedded !== undefined)
+                        {
+                            doc_content = embedded;
+                            break;
+                        }
+                    }
+                }
+
+                if (doc_content === undefined)
+                {
+                    console.error(`\x1b[31m[fleur] -> Unknown documentation module '${module}'.\x1b[0m`);
+                    process.exit(1);
+                }
+
+                const requested = method.trim().split('(')[0]!.trim().split(/::|\./).pop()!.toLowerCase();
+                const canonical_module = ['arrays', 'sets', 'maps', 'structs', 'ranges', 'errors'].includes(module_name)
+                    ? module_name.slice(0, -1)
+                    : module_name;
+
+                const matches: {
+                    namespace: string;
+                    signature: string;
+                    return_type?: string;
+                    description: string
+                }[] = [];
+                let in_code_block = false;
+                let current_section = "";
+
+                for (const line of doc_content.split(/\r?\n/))
+                {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('```'))
+                    {
+                        in_code_block = !in_code_block;
+                        continue;
+                    }
+                    if (in_code_block) continue;
+
+                    if (trimmed.startsWith('#'))
+                    {
+                        const heading = trimmed.replace(/^#+\s*/, '').trim();
+                        const heading_code = /`([^`]+)`/.exec(heading);
+                        current_section = heading_code ? heading_code[1]!.trim() : heading;
+                        continue;
+                    }
+
+                    if (!trimmed.startsWith('|')) continue;
+
+                    const cells = trimmed.split('|').slice(1, -1).map(cell => cell.trim());
+                    if (cells.length < 2) continue;
+
+                    const signature_match = /`([^`]+)`/.exec(cells[0]!);
+                    if (!signature_match) continue;
+
+                    const signature = signature_match[1]!.trim();
+                    const signature_name = signature.split('(')[0]!.trim().split(/::|\./).pop()!.trim().toLowerCase();
+                    if (signature_name !== requested) continue;
+
+                    const namespace = current_section === canonical_module || current_section.startsWith(`${canonical_module}.`)
+                        ? current_section
+                        : canonical_module;
+
+                    if (cells.length >= 3)
+                        matches.push({
+                            namespace,
+                            signature,
+                            return_type: cells[1]!.replace(/`/g, ''),
+                            description: cells.slice(2).join(' | '),
+                        });
+                    else
+                        matches.push({
+                            namespace,
+                            signature,
+                            description: cells.slice(1).join(' | '),
+                        });
+                }
+
+                if (matches.length === 0)
+                {
+                    console.error(`\x1b[31m[fleur] -> No documentation found for '${method}' in module '${module}'.\x1b[0m`);
+                    process.exit(1);
+                }
+
+                for (const match of matches)
+                {
+                    const has_namespace = match.signature.includes('::') || match.signature.includes('.');
+                    const display_signature = has_namespace
+                        ? match.signature
+                        : `${match.namespace}${match.signature.includes('(') ? '::' : '.'}${match.signature}`;
+
+                    console.log(match.return_type
+                        ? `${display_signature} -> ${match.return_type}`
+                        : display_signature);
+
+                    if (match.description)
+                        console.log(`  ${match.description}`);
+                }
+
+                break;
+            }
+
             case 'help':
             {
                 const RESET = '\x1b[0m';
@@ -469,10 +636,23 @@ const main = async () =>
                 const BOLD = '\x1b[1m';
 
                 const commands = [
-                    {cmd: ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file.'], color: YELLOW},
-                    {cmd: ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file without executing it.'], color: YELLOW},
+                    {
+                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file.'],
+                        color: YELLOW
+                    },
+                    {
+                        cmd:   ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file without executing it.'],
+                        color: YELLOW
+                    },
+                    {
+                        cmd:   ['docs', '<module> <method>', '\t  Displays documentation for a module member.'],
+                        color: CYAN
+                    },
                     {cmd: ['pkg', '[init | install | add | version]', '    Manage Fleur packages.'], color: CYAN},
-                    {cmd: ['repl', '[.flr file]', '\t      Runs a live REPL, optionally preloading a file.'], color: CYAN},
+                    {
+                        cmd:   ['repl', '[.flr file]', '\t      Runs a live REPL, optionally preloading a file.'],
+                        color: CYAN
+                    },
                     {cmd: ['help', '', '\t      Displays all available commands.'], color: GREEN},
                 ];
 

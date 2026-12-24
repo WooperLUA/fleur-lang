@@ -11,13 +11,14 @@
   "scripts": {
     "fleur": "bun run index.ts",
     "docs": "cd docs && bun run dev",
+    "sync-docs": "bun run scripts/sync-docs.ts",
     "benchmark-optimization": "bun run fleur run exemples/optimisation.flr && bun run fleur run exemples/optimisation.flr --optimize",
-    "build-windows-x64": "bun build --compile --windows-icon=./ressources/fleur-logo.ico --minify --sourcemap --bytecode --target=bun-windows-x64 --outfile=out/fleur index.ts",
-    "build-windows-arm64": "bun build --compile --windows-icon=./ressources/fleur-logo.ico --minify --sourcemap --bytecode --target=bun-windows-arm64 --outfile=out/fleur index.ts",
-    "build-linux-x64": "bun build --compile --minify --sourcemap --bytecode --target=bun-linux-x64 --outfile=out/fleur index.ts",
-    "build-linux-arm64": "bun build --compile --minify --sourcemap --bytecode --target=bun-linux-arm64 --outfile=out/fleur index.ts",
-    "build-darwin-x64": "bun build --compile --minify --sourcemap --bytecode --target=bun-darwin-x64 --outfile=out/fleur index.ts",
-    "build-darwin-arm64": "bun build --compile --minify --sourcemap --bytecode --target=bun-darwin-arm64 --outfile=out/fleur index.ts"
+    "build-windows-x64": "bun run sync-docs && bun build --compile --windows-icon=./ressources/fleur-logo.ico --minify --sourcemap --bytecode --target=bun-windows-x64 --outfile=out/fleur index.ts",
+    "build-windows-arm64": "bun run sync-docs && bun build --compile --windows-icon=./ressources/fleur-logo.ico --minify --sourcemap --bytecode --target=bun-windows-arm64 --outfile=out/fleur index.ts",
+    "build-linux-x64": "bun run sync-docs && bun build --compile --minify --sourcemap --bytecode --target=bun-linux-x64 --outfile=out/fleur index.ts",
+    "build-linux-arm64": "bun run sync-docs && bun build --compile --minify --sourcemap --bytecode --target=bun-linux-arm64 --outfile=out/fleur index.ts",
+    "build-darwin-x64": "bun run sync-docs && bun build --compile --minify --sourcemap --bytecode --target=bun-darwin-x64 --outfile=out/fleur index.ts",
+    "build-darwin-arm64": "bun run sync-docs && bun build --compile --minify --sourcemap --bytecode --target=bun-darwin-arm64 --outfile=out/fleur index.ts"
   },
   "type": "module"
 }
