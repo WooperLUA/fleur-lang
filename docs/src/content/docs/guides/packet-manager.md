@@ -22,12 +22,15 @@ This generates a `fleur.json` file with a default configuration:
   "name": "my-fleur-project",
   "description": "an awesome fleur project.",
   "version": "1.0.0",
+  "entry": "src/main.flr",
   "dependencies": {},
   "aliases": {
     "@" : "./src"
   }
 }
 ```
+
+The `entry` field defines the file executed by `fleur run` when no file path is given.
 
 ---
 

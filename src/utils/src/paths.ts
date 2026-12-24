@@ -5,6 +5,7 @@ export type ProjectConfig = {
     config_path: string;
     root_dir: string;
     aliases: Record<string, string>;
+    entry?: string;
 };
 
 export type PathResolutionOptions = {
@@ -38,24 +39,33 @@ export const load_project_config = (start_dir: string = process.cwd()): ProjectC
 
     const root_dir = node_path.dirname(config_path);
     const aliases: Record<string, string> = {};
+    let entry: string | undefined;
 
     try
     {
         const parsed = JSON.parse(node_fs.readFileSync(config_path, "utf-8"));
-        if (parsed && typeof parsed === "object" && parsed.aliases && typeof parsed.aliases === "object")
+        if (parsed && typeof parsed === "object")
         {
-            for (const [alias, target] of Object.entries(parsed.aliases))
+            if (typeof parsed.entry === "string" && parsed.entry.trim().length > 0)
             {
-                if (typeof target === "string") aliases[alias] = target;
+                entry = parsed.entry;
+            }
+
+            if (parsed.aliases && typeof parsed.aliases === "object")
+            {
+                for (const [alias, target] of Object.entries(parsed.aliases))
+                {
+                    if (typeof target === "string") aliases[alias] = target;
+                }
             }
         }
     }
     catch
     {
-        // Ignore parse errors and fall back to an empty alias table.
+        // Ignore parse errors and fall back to empty defaults.
     }
 
-    return {config_path, root_dir, aliases};
+    return {config_path, root_dir, aliases, entry};
 };
 
 export const match_path_alias = (source: string, aliases: Record<string, string>): {alias: string; target: string} | null =>

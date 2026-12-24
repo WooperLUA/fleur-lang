@@ -26,15 +26,64 @@ const main = async () =>
         {
             case 'run':
             {
-                if (!args[1]) return throw_exception({
-                    type:    "MissingArgument",
-                    message: "You must provide a .flr file."
-                });
+                let path: string | undefined;
+                let should_optimize = false;
+                let should_show_tokens = false;
+                let should_show_ast = false;
+                const fleur_args: string[] = [];
 
-                const path = args[1];
+                for (let i = 1; i < args.length; i++)
+                {
+                    const arg = args[i]!;
+                    if (arg === '--optimize')
+                    {
+                        should_optimize = true;
+                        continue;
+                    }
+                    if (arg === '--tokens')
+                    {
+                        should_show_tokens = true;
+                        continue;
+                    }
+                    if (arg === '--ast')
+                    {
+                        should_show_ast = true;
+                        continue;
+                    }
+                    if (path === undefined)
+                    {
+                        path = arg;
+                    }
+                    else
+                    {
+                        fleur_args.push(arg);
+                    }
+                }
+
                 const launch_config = load_project_config(process.cwd());
-                const absolute_path = resolve_alias_path(path, {
-                    base_dir:   process.cwd(),
+                let requested_path: string;
+                let uses_default_entry = false;
+
+                if (path === undefined)
+                {
+                    if (!launch_config) return throw_exception({
+                        type:    "MissingArgument",
+                        message: "You must provide a .flr file or run from a project with a fleur.json."
+                    });
+                    if (!launch_config.entry) return throw_exception({
+                        type:    "MissingArgument",
+                        message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field or pass a .flr file.`
+                    });
+                    requested_path = launch_config.entry;
+                    uses_default_entry = true;
+                }
+                else
+                {
+                    requested_path = path;
+                }
+
+                const absolute_path = resolve_alias_path(requested_path, {
+                    base_dir:   uses_default_entry ? launch_config!.root_dir : process.cwd(),
                     aliases:    launch_config?.aliases,
                     alias_root: launch_config?.root_dir
                 });
@@ -44,7 +93,7 @@ const main = async () =>
                 if (!await file.exists()) return throw_exception({
                     type:     "InvalidArgument",
                     message:  "Invalid file path.",
-                    metadata: `\"${path}\"`
+                    metadata: `\"${requested_path}\"`
                 });
 
                 if (!(file?.name?.endsWith('.flr'))) return throw_exception({
@@ -55,30 +104,6 @@ const main = async () =>
                 // Run relative paths (files, os::change_cwd, ...) from the script's
                 // directory instead of wherever the fleur executable was launched.
                 process.chdir(current_dir);
-
-                let should_optimize = false;
-                let should_show_tokens = false;
-                let should_show_ast = false;
-                const fleur_args: string[] = [];
-                for (let i = 2; i < args.length; i++)
-                {
-                    if (args[i] === '--optimize')
-                    {
-                        should_optimize = true;
-                    }
-                    if (args[i] === '--tokens')
-                    {
-                        should_show_tokens = true;
-                    }
-                    if (args[i] === '--ast')
-                    {
-                        should_show_ast = true;
-                    }
-                    else
-                    {
-                        fleur_args.push(args[i]!);
-                    }
-                }
 
                 const project_config = load_project_config(current_dir) ?? launch_config;
                 const aliases = project_config?.aliases ?? {};
@@ -165,14 +190,30 @@ const main = async () =>
                     }
                 }
 
-                if (!file_arg) return throw_exception({
-                    type:    "MissingArgument",
-                    message: "You must provide a .flr file."
-                });
-
                 const launch_config = load_project_config(process.cwd());
-                const absolute_path = resolve_alias_path(file_arg, {
-                    base_dir:   process.cwd(),
+                let requested_path: string;
+                let uses_default_entry = false;
+
+                if (!file_arg)
+                {
+                    if (!launch_config) return throw_exception({
+                        type:    "MissingArgument",
+                        message: "You must provide a .flr file or run from a project with a fleur.json."
+                    });
+                    if (!launch_config.entry) return throw_exception({
+                        type:    "MissingArgument",
+                        message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field or pass a .flr file.`
+                    });
+                    requested_path = launch_config.entry;
+                    uses_default_entry = true;
+                }
+                else
+                {
+                    requested_path = file_arg;
+                }
+
+                const absolute_path = resolve_alias_path(requested_path, {
+                    base_dir:   uses_default_entry ? launch_config!.root_dir : process.cwd(),
                     aliases:    launch_config?.aliases,
                     alias_root: launch_config?.root_dir
                 });
@@ -186,7 +227,7 @@ const main = async () =>
                 if (!use_stdin && !existsSync(absolute_path)) return throw_exception({
                     type:     "InvalidArgument",
                     message:  "Invalid file path.",
-                    metadata: `\"${file_arg}\"`
+                    metadata: `\"${requested_path}\"`
                 });
 
                 const project_config = load_project_config(current_dir) ?? launch_config;
@@ -332,6 +373,7 @@ const main = async () =>
                         name:         node_path.basename(process.cwd()),
                         description:  "an awesome fleur project.",
                         version:      "1.0.0",
+                        entry:        "src/main.flr",
                         dependencies: {},
                         aliases:      {
                             "@": "./src"
@@ -674,11 +716,11 @@ const main = async () =>
 
                 const commands = [
                     {
-                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file.'],
+                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file or the project entry.'],
                         color: YELLOW
                     },
                     {
-                        cmd:   ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file without executing it.'],
+                        cmd:   ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file or the project entry without executing it.'],
                         color: YELLOW
                     },
                     {

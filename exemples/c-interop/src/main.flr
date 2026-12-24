@@ -1,4 +1,4 @@
-const cmath_path = "libcmath.dll";
+const cmath_path = "@libs/libcmath.dll";
 if not file::exists(cmath_path)
   Error::new("Could not find 'libcmath.dll'", "FileMissing")::throw();
 
