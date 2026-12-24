@@ -17,22 +17,28 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.artifact }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - script: build-windows-x64
+          - os: windows-latest
+            script: build-windows-x64
             artifact: fleur-windows-x64.exe
-          - script: build-windows-arm64
+          - os: windows-latest
+            script: build-windows-arm64
             artifact: fleur-windows-arm64.exe
-          - script: build-linux-x64
+          - os: ubuntu-latest
+            script: build-linux-x64
             artifact: fleur-linux-x64
-          - script: build-linux-arm64
+          - os: ubuntu-latest
+            script: build-linux-arm64
             artifact: fleur-linux-arm64
-          - script: build-darwin-x64
+          - os: ubuntu-latest
+            script: build-darwin-x64
             artifact: fleur-darwin-x64
-          - script: build-darwin-arm64
+          - os: ubuntu-latest
+            script: build-darwin-arm64
             artifact: fleur-darwin-arm64
     steps:
       - name: Checkout
@@ -52,6 +58,7 @@ jobs:
         run: bun run ${{ matrix.script }}
 
       - name: Prepare release asset
+        shell: bash
         run: |
           mkdir -p dist
           if [ -f out/fleur.exe ]; then
