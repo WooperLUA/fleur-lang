@@ -74,13 +74,15 @@ To execute a `.flr` file:
 fleur run path/to/your/file.flr
 ```
 
-If you omit the file, Fleur runs the `entry` configured in the nearest `fleur.json`:
+### Starting a Project
+
+To run the `entry` configured in the nearest `fleur.json`:
 
 ```bash
-fleur run
+fleur start
 ```
 
-The project's `fleur.json` must define an `entry`. This works from any directory inside the project.
+The project's `fleur.json` must define an `entry`. This works from any directory inside the project. `fleur start` accepts the same flags and script arguments as `fleur run`.
 
 #### Script Arguments
 

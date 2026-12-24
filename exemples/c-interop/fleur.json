@@ -2,6 +2,7 @@
   "name": "c-interop",
   "description": "A simple example of Fleur's FFI.",
   "version": "1.0.0",
+  "entry": "./src/main.flr",
   "dependencies": {},
   "aliases": {
     "@": "./src",

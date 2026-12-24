@@ -25,7 +25,9 @@ const main = async () =>
         switch (cmd)
         {
             case 'run':
+            case 'start':
             {
+                const is_start = cmd === 'start';
                 let path: string | undefined;
                 let should_optimize = false;
                 let should_show_tokens = false;
@@ -50,7 +52,7 @@ const main = async () =>
                         should_show_ast = true;
                         continue;
                     }
-                    if (path === undefined)
+                    if (!is_start && path === undefined)
                     {
                         path = arg;
                     }
@@ -64,18 +66,25 @@ const main = async () =>
                 let requested_path: string;
                 let uses_default_entry = false;
 
-                if (path === undefined)
+                if (is_start)
                 {
                     if (!launch_config) return throw_exception({
                         type:    "MissingArgument",
-                        message: "You must provide a .flr file or run from a project with a fleur.json."
+                        message: "You must run 'fleur start' from a project with a fleur.json."
                     });
                     if (!launch_config.entry) return throw_exception({
                         type:    "MissingArgument",
-                        message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field or pass a .flr file.`
+                        message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field to run 'fleur start'.`
                     });
                     requested_path = launch_config.entry;
                     uses_default_entry = true;
+                }
+                else if (path === undefined)
+                {
+                    return throw_exception({
+                        type:    "MissingArgument",
+                        message: "You must provide a .flr file."
+                    });
                 }
                 else
                 {
@@ -190,30 +199,15 @@ const main = async () =>
                     }
                 }
 
+                if (!file_arg) return throw_exception({
+                    type:    "MissingArgument",
+                    message: "You must provide a .flr file."
+                });
+
                 const launch_config = load_project_config(process.cwd());
-                let requested_path: string;
-                let uses_default_entry = false;
-
-                if (!file_arg)
-                {
-                    if (!launch_config) return throw_exception({
-                        type:    "MissingArgument",
-                        message: "You must provide a .flr file or run from a project with a fleur.json."
-                    });
-                    if (!launch_config.entry) return throw_exception({
-                        type:    "MissingArgument",
-                        message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field or pass a .flr file.`
-                    });
-                    requested_path = launch_config.entry;
-                    uses_default_entry = true;
-                }
-                else
-                {
-                    requested_path = file_arg;
-                }
-
+                const requested_path = file_arg;
                 const absolute_path = resolve_alias_path(requested_path, {
-                    base_dir:   uses_default_entry ? launch_config!.root_dir : process.cwd(),
+                    base_dir:   process.cwd(),
                     aliases:    launch_config?.aliases,
                     alias_root: launch_config?.root_dir
                 });
@@ -716,11 +710,15 @@ const main = async () =>
 
                 const commands = [
                     {
-                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file or the project entry.'],
+                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file.'],
                         color: YELLOW
                     },
                     {
-                        cmd:   ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file or the project entry without executing it.'],
+                        cmd:   ['start', '[--optimize, --tokens, --ast] [args...]', '\t  Executes the project entry defined in fleur.json.'],
+                        color: YELLOW
+                    },
+                    {
+                        cmd:   ['check', '[.flr file] [--stdin] [--json]', '\t  Parses a .flr file without executing it.'],
                         color: YELLOW
                     },
                     {

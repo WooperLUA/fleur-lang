@@ -30,7 +30,7 @@ This generates a `fleur.json` file with a default configuration:
 }
 ```
 
-The `entry` field defines the file executed by `fleur run` when no file path is given.
+The `entry` field defines the file executed by `fleur start`.
 
 ---
 
