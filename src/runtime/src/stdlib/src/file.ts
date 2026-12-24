@@ -9,6 +9,7 @@ import {
     throw_exception,
     check_args_length,
     check_arg_type,
+    resolve_runtime_path,
 } from "@utils";
 import type {
     RuntimeValue,
@@ -32,7 +33,7 @@ export const file: StructValue = {
                           check_args_length(args, [1, 2], "file::read");
                           check_arg_type(args[0]!, RuntimeValueType.String, "file::read");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
                           const encoding = args[1] ? (args[1] as StringValue).value.toLowerCase() : "utf-8";
 
                           try
@@ -72,7 +73,7 @@ export const file: StructValue = {
                           check_args_length(args, [2, 3], "file::write");
                           check_arg_type(args[0]!, RuntimeValueType.String, "file::write");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
                           const content = args[1]!;
                           const encoding = args[2] ? (args[2] as StringValue).value.toLowerCase() : "utf-8";
 
@@ -135,7 +136,7 @@ export const file: StructValue = {
                           check_args_length(args, [2, 3], "file::append");
                           check_arg_type(args[0]!, RuntimeValueType.String, "file::append");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
                           const content = args[1]!;
                           const encoding = args[2] ? (args[2] as StringValue).value.toLowerCase() : "utf-8";
 
@@ -198,7 +199,7 @@ export const file: StructValue = {
                           check_args_length(args, 1, "file::exists");
                           check_arg_type(args[0]!, RuntimeValueType.String, "file::exists");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
                           return {type: RuntimeValueType.Boolean, value: fs.existsSync(path)} as BooleanValue;
                       },
             } as NativeFunctionValue,
@@ -212,7 +213,7 @@ export const file: StructValue = {
                           check_args_length(args, 1, "file::remove");
                           check_arg_type(args[0]!, RuntimeValueType.String, "file::remove");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
 
                           if (fs.statSync(path).isDirectory())
                           {
@@ -263,8 +264,8 @@ export const file: StructValue = {
                           check_arg_type(args[0]!, RuntimeValueType.String, "file::rename");
                           check_arg_type(args[1]!, RuntimeValueType.String, "file::rename");
 
-                          const old_path = (args[0] as StringValue).value;
-                          const new_path = (args[1] as StringValue).value;
+                          const old_path = resolve_runtime_path((args[0] as StringValue).value);
+                          const new_path = resolve_runtime_path((args[1] as StringValue).value);
 
                           try
                           {

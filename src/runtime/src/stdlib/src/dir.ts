@@ -8,6 +8,7 @@ import {
     throw_exception,
     check_args_length,
     check_arg_type,
+    resolve_runtime_path,
 } from "@utils";
 import type {
     RuntimeValue,
@@ -31,7 +32,7 @@ export const dir: StructValue = {
                           check_args_length(args, 1, "dir::read");
                           check_arg_type(args[0]!, RuntimeValueType.String, "dir::read");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
 
                           try
                           {
@@ -62,7 +63,7 @@ export const dir: StructValue = {
                           check_args_length(args, 1, "dir::make");
                           check_arg_type(args[0]!, RuntimeValueType.String, "dir::make");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
 
                           try
                           {
@@ -89,7 +90,7 @@ export const dir: StructValue = {
                           check_args_length(args, 1, "dir::exists");
                           check_arg_type(args[0]!, RuntimeValueType.String, "dir::exists");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
 
                           try
                           {
@@ -112,7 +113,7 @@ export const dir: StructValue = {
                           check_args_length(args, 1, "dir::remove");
                           check_arg_type(args[0]!, RuntimeValueType.String, "dir::remove");
 
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
 
                           if (fs.statSync(path).isFile())
                           {
@@ -163,8 +164,8 @@ export const dir: StructValue = {
                           check_arg_type(args[0]!, RuntimeValueType.String, "dir::rename");
                           check_arg_type(args[1]!, RuntimeValueType.String, "dir::rename");
 
-                          const old_path = (args[0] as StringValue).value;
-                          const new_path = (args[1] as StringValue).value;
+                          const old_path = resolve_runtime_path((args[0] as StringValue).value);
+                          const new_path = resolve_runtime_path((args[1] as StringValue).value);
 
                           try
                           {

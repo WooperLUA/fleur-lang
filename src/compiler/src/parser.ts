@@ -51,7 +51,7 @@ import {
     type WhenStatement,
     type WhileStatement
 } from "@types";
-import {throw_exception} from "@utils";
+import {resolve_alias_path, throw_exception} from "@utils";
 import {format_token_suggestions, is_similar_token, suggest_tokens, token_lexeme} from "./suggestions";
 import {tokenize} from "./lexer";
 import * as node_fs from "node:fs";
@@ -60,6 +60,7 @@ import * as node_path from "node:path";
 export type ParserOptions = {
     base_dir?: string;
     aliases?: Record<string, string>;
+    alias_root?: string;
     file_path?: string;
     type_aliases?: Map<string, string[]>;
 };
@@ -82,6 +83,7 @@ export class Parser
 
     private readonly base_dir: string;
     private readonly aliases: Record<string, string>;
+    private readonly alias_root: string;
     private readonly file_path?: string;
     private readonly alias_definitions: Map<string, string[]>;
 
@@ -90,6 +92,7 @@ export class Parser
         this.tokens = tokens;
         this.base_dir = options.base_dir ?? process.cwd();
         this.aliases = options.aliases ?? {};
+        this.alias_root = options.alias_root ?? this.base_dir;
         this.file_path = options.file_path;
         this.alias_definitions = options.type_aliases ?? new Map();
     }
@@ -277,28 +280,11 @@ export class Parser
 
     private resolve_module_path(source: string): string
     {
-        let resolved = source;
-        let matched_alias = "";
-        let matched_target = "";
-
-        for (const [alias, target] of Object.entries(this.aliases))
-        {
-            if (source === alias || source.startsWith(alias + "/"))
-            {
-                if (alias.length > matched_alias.length)
-                {
-                    matched_alias = alias;
-                    matched_target = target;
-                }
-            }
-        }
-
-        if (matched_alias)
-        {
-            resolved = source.replace(matched_alias, matched_target);
-        }
-
-        return node_path.resolve(this.base_dir, resolved);
+        return resolve_alias_path(source, {
+            base_dir:   this.base_dir,
+            aliases:    this.aliases,
+            alias_root: this.alias_root
+        });
     }
 
     private load_module_type_aliases(source: string): Record<string, string[]>
@@ -320,9 +306,10 @@ export class Parser
 
             const code = node_fs.readFileSync(target_path, "utf-8");
             const parser = new Parser(tokenize(code), {
-                base_dir:  node_path.dirname(target_path),
-                aliases:   this.aliases,
-                file_path: target_path
+                base_dir:   node_path.dirname(target_path),
+                aliases:    this.aliases,
+                alias_root: this.alias_root,
+                file_path:  target_path
             });
             const ast = parser.parse();
 

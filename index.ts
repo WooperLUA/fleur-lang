@@ -1,4 +1,12 @@
-import {ANSI, FleurError, format_pretty_error, parse_project_config, throw_exception} from "@utils";
+import {
+    ANSI,
+    FleurError,
+    format_pretty_error,
+    load_project_config,
+    parse_project_config,
+    resolve_alias_path,
+    throw_exception
+} from "@utils";
 import {tokenize, Parser, optimize_statement} from "@compiler";
 import {interpret, create_global_env, start_repl} from "@runtime";
 import {type ErrorValue} from "@types";
@@ -24,7 +32,12 @@ const main = async () =>
                 });
 
                 const path = args[1];
-                const absolute_path = node_path.resolve(path);
+                const launch_config = load_project_config(process.cwd());
+                const absolute_path = resolve_alias_path(path, {
+                    base_dir:   process.cwd(),
+                    aliases:    launch_config?.aliases,
+                    alias_root: launch_config?.root_dir
+                });
                 const current_dir = node_path.dirname(absolute_path);
                 const file = Bun.file(absolute_path);
 
@@ -67,20 +80,12 @@ const main = async () =>
                     }
                 }
 
-                let aliases: Record<string, string> = {};
-                const config_path = node_path.join(current_dir, 'fleur.json');
-                if (existsSync(config_path))
+                const project_config = load_project_config(current_dir) ?? launch_config;
+                const aliases = project_config?.aliases ?? {};
+                const alias_root = project_config?.root_dir ?? current_dir;
+                if (project_config)
                 {
-                    console.log(`${ANSI.CYAN}'fleur.json' detected and loaded at \"${config_path}\"${ANSI.RESET}`);
-                    try
-                    {
-                        const config = JSON.parse(await Bun.file(config_path).text());
-                        aliases = config.aliases || {};
-                    }
-                    catch (e)
-                    {
-                        // Ignore parse errors
-                    }
+                    console.log(`${ANSI.CYAN}'fleur.json' detected and loaded at "${project_config.config_path}"${ANSI.RESET}`);
                 }
 
                 let source_text = "";
@@ -89,7 +94,12 @@ const main = async () =>
                     const bytes = await file.text();
                     source_text = bytes;
                     const tokens = tokenize(bytes);
-                    const parser = new Parser(tokens, {base_dir: current_dir, aliases, file_path: absolute_path});
+                    const parser = new Parser(tokens, {
+                        base_dir:   current_dir,
+                        aliases,
+                        alias_root,
+                        file_path:  absolute_path
+                    });
                     const ast = parser.parse();
 
                     if (should_show_tokens)
@@ -107,7 +117,7 @@ const main = async () =>
                         console.log(JSON.stringify(ast, null, 2));
                     }
 
-                    const env = create_global_env(fleur_args, current_dir, aliases);
+                    const env = create_global_env(fleur_args, current_dir, aliases, alias_root);
                     env.source = bytes;
                     env.file = absolute_path;
                     interpret(ast, env);
@@ -160,7 +170,12 @@ const main = async () =>
                     message: "You must provide a .flr file."
                 });
 
-                const absolute_path = node_path.resolve(file_arg);
+                const launch_config = load_project_config(process.cwd());
+                const absolute_path = resolve_alias_path(file_arg, {
+                    base_dir:   process.cwd(),
+                    aliases:    launch_config?.aliases,
+                    alias_root: launch_config?.root_dir
+                });
                 const current_dir = node_path.dirname(absolute_path);
 
                 if (!absolute_path.endsWith('.flr')) return throw_exception({
@@ -174,20 +189,9 @@ const main = async () =>
                     metadata: `\"${file_arg}\"`
                 });
 
-                let aliases: Record<string, string> = {};
-                const config_path = node_path.join(current_dir, 'fleur.json');
-                if (existsSync(config_path))
-                {
-                    try
-                    {
-                        const config = JSON.parse(await Bun.file(config_path).text());
-                        aliases = config.aliases || {};
-                    }
-                    catch
-                    {
-                        // Ignore parse errors
-                    }
-                }
+                const project_config = load_project_config(current_dir) ?? launch_config;
+                const aliases = project_config?.aliases ?? {};
+                const alias_root = project_config?.root_dir ?? current_dir;
 
                 const source_text = use_stdin
                     ? readFileSync(0, "utf-8")
@@ -196,7 +200,12 @@ const main = async () =>
                 try
                 {
                     const tokens = tokenize(source_text);
-                    const parser = new Parser(tokens, {base_dir: current_dir, aliases, file_path: absolute_path});
+                    const parser = new Parser(tokens, {
+                        base_dir:   current_dir,
+                        aliases,
+                        alias_root,
+                        file_path:  absolute_path
+                    });
                     parser.parse();
 
                     if (json_output)
@@ -263,13 +272,18 @@ const main = async () =>
             case 'repl':
             {
                 const path = args[1];
+                const launch_config = load_project_config(process.cwd());
                 if (!path)
                 {
-                    await start_repl(null);
+                    await start_repl(null, launch_config?.aliases ?? {}, launch_config?.root_dir);
                     break;
                 }
 
-                const absolute_path = node_path.resolve(path);
+                const absolute_path = resolve_alias_path(path, {
+                    base_dir:   process.cwd(),
+                    aliases:    launch_config?.aliases,
+                    alias_root: launch_config?.root_dir
+                });
                 const file = Bun.file(absolute_path);
 
                 if (!await file.exists()) return throw_exception({
@@ -283,22 +297,11 @@ const main = async () =>
                     message: "You must provide a file with the '.flr' extension.",
                 });
 
-                let aliases: Record<string, string> = {};
-                const config_path = node_path.join(node_path.dirname(absolute_path), 'fleur.json');
-                if (existsSync(config_path))
-                {
-                    try
-                    {
-                        const config = JSON.parse(await Bun.file(config_path).text());
-                        aliases = config.aliases || {};
-                    }
-                    catch (e)
-                    {
-                        // Ignore parse errors
-                    }
-                }
+                const project_config = load_project_config(node_path.dirname(absolute_path)) ?? launch_config;
+                const aliases = project_config?.aliases ?? {};
+                const alias_root = project_config?.root_dir ?? node_path.dirname(absolute_path);
 
-                await start_repl(file, aliases);
+                await start_repl(file, aliases, alias_root);
                 break;
             }
             case 'pkg':

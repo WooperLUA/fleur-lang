@@ -28,15 +28,20 @@ const print_exception = (e: any, source?: string, file?: string) =>
     }
 };
 
-export const start_repl = async (file: Bun.BunFile | null, aliases: Record<string, string> = {}) =>
+export const start_repl = async (
+    file: Bun.BunFile | null,
+    aliases: Record<string, string> = {},
+    alias_root?: string
+) =>
 {
     const file_path = file?.name ? node_path.resolve(file.name) : null;
     const base_dir = file_path ? node_path.dirname(file_path) : process.cwd();
+    const resolved_alias_root = alias_root ?? base_dir;
 
     // Resolve relative paths from the loaded file's directory, matching `fleur run`.
     if (file_path) process.chdir(base_dir);
 
-    let env = create_global_env([], base_dir, aliases);
+    let env = create_global_env([], base_dir, aliases, resolved_alias_root);
     const type_aliases = new Map<string, string[]>();
 
     console.clear();
@@ -52,7 +57,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
         {
             source = await Bun.file(file_path).text();
             const tokens = tokenize(source);
-            const parser = new Parser(tokens, {base_dir, aliases, file_path, type_aliases});
+            const parser = new Parser(tokens, {base_dir, aliases, alias_root: resolved_alias_root, file_path, type_aliases});
             const ast = parser.parse();
 
             // Let runtime errors point at the loaded file while it executes.
@@ -121,7 +126,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
         {
             // Rebuild the environment so redeclarations in the edited file don't clash
             // with the previous version of the file.
-            const next_env = create_global_env([], base_dir, aliases);
+            const next_env = create_global_env([], base_dir, aliases, resolved_alias_root);
             if (await load_file(next_env, "reload"))
             {
                 env = next_env;
@@ -181,7 +186,7 @@ export const start_repl = async (file: Bun.BunFile | null, aliases: Record<strin
             try
             {
                 const tokens = tokenize(line);
-                const parser = new Parser(tokens, {base_dir, aliases, type_aliases});
+                const parser = new Parser(tokens, {base_dir, aliases, alias_root: resolved_alias_root, type_aliases});
                 const ast = parser.parse();
                 const result = interpret(ast, env);
 

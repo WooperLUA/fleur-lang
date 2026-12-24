@@ -28,6 +28,7 @@ Use the `import` statement to bring public members from another file into your c
 
 - **Syntax**: `import [Names] in "path";`
 - **Relative Paths**: The source path must be a string and is relative to the current file.
+- **Path Aliases**: Aliases from the nearest `fleur.json` can be used instead of relative paths (see [Packet Manager](/fleur-lang/guides/packet-manager/)).
 - **Selective**: You only import what you explicitly list in the brackets.
 
 ```flr

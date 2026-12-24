@@ -6,7 +6,7 @@ import {
     type StringValue,
     type StructValue,
 } from "@types";
-import {check_arg_type, check_args_length, throw_exception,} from "@utils";
+import {check_arg_type, check_args_length, resolve_runtime_path, throw_exception,} from "@utils";
 
 import * as node_os from "node:os";
 import {execSync} from "node:child_process";
@@ -140,7 +140,7 @@ export const os: StructValue = {
                       {
                           check_args_length(args, 1, "os::change_cwd");
                           check_arg_type(args[0]!, RuntimeValueType.String, "os:change_cwd");
-                          const path = (args[0] as StringValue).value;
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
 
                           try
                           {

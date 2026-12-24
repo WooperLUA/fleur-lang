@@ -55,10 +55,12 @@ import {
     type WhileStatement,
 } from "@types";
 import {
+    configure_path_aliases,
     deep_copy,
     FleurError,
     get_range_iteration,
     is_equal,
+    resolve_alias_path,
     stringify_value,
     throw_exception,
     validate_range_step
@@ -83,8 +85,9 @@ export class Environment
     public file?: string;
 
     public readonly base_dir: string;
+    public readonly alias_root: string;
 
-    constructor(parent?: Environment, base_dir?: string, aliases?: Record<string, string>)
+    constructor(parent?: Environment, base_dir?: string, aliases?: Record<string, string>, alias_root?: string)
     {
         this.parent = parent;
         // Weird quirk, but I use this instead of {} because then it would have a
@@ -95,6 +98,7 @@ export class Environment
         this.methods = new Map();
         this.aliases = aliases ?? parent?.aliases ?? {};
         this.base_dir = base_dir ?? parent?.base_dir ?? process.cwd();
+        this.alias_root = alias_root ?? parent?.alias_root ?? this.base_dir;
         this.source = parent?.source;
         this.file = parent?.file;
     }
@@ -617,29 +621,11 @@ const moduleTypeAliases = new Map<string, Set<string>>();
 
 const execute_import_statement = (stmt: ImportStatement, env: Environment): RuntimeValue =>
 {
-    let source = stmt.source;
-
-    let matched_alias = "";
-    let matched_target = "";
-
-    for (const [alias, target] of Object.entries(env.aliases))
-    {
-        if (source === alias || source.startsWith(alias + "/"))
-        {
-            if (alias.length > matched_alias.length)
-            {
-                matched_alias = alias;
-                matched_target = target;
-            }
-        }
-    }
-
-    if (matched_alias)
-    {
-        source = source.replace(matched_alias, matched_target);
-    }
-
-    const target_path = node_path.resolve(env.base_dir, source);
+    const target_path = resolve_alias_path(stmt.source, {
+        base_dir:   env.base_dir,
+        aliases:    env.aliases,
+        alias_root: env.alias_root
+    });
     const target_dir = node_path.dirname(target_path);
 
     if (moduleCache.has(target_path))
@@ -665,7 +651,12 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
     try
     {
         const tokens = tokenize(code);
-        ast = new Parser(tokens, {base_dir: target_dir, aliases: env.aliases, file_path: target_path}).parse();
+        ast = new Parser(tokens, {
+            base_dir:   target_dir,
+            aliases:    env.aliases,
+            alias_root: env.alias_root,
+            file_path:  target_path
+        }).parse();
     }
     catch (e)
     {
@@ -728,9 +719,15 @@ const bind_exports = (exports: Record<string, RuntimeValue>, type_aliases: Set<s
     }
 };
 
-export const create_global_env = (args: string[] = [], base_dir: string = process.cwd(), aliases: Record<string, string> = {}): Environment =>
+export const create_global_env = (
+    args: string[] = [],
+    base_dir: string = process.cwd(),
+    aliases: Record<string, string> = {},
+    alias_root: string = base_dir
+): Environment =>
 {
-    const env = new Environment(undefined, base_dir, aliases);
+    configure_path_aliases(aliases, alias_root);
+    const env = new Environment(undefined, base_dir, aliases, alias_root);
     setup_stdlib(env, args);
     setup_data_structures(env, args);
     setup_other_structs(env, args);
