@@ -8,10 +8,11 @@ import {
     throw_exception
 } from "@utils";
 import {tokenize, Parser, optimize_statement} from "@compiler";
-import {interpret, create_global_env, start_repl} from "@runtime";
+import {interpret, create_global_env, get_loaded_module_paths, reset_module_cache, start_repl} from "@runtime";
 import {type ErrorValue} from "@types";
 import * as node_path from "node:path";
-import {existsSync, mkdirSync, readFileSync, renameSync, rmSync} from "node:fs";
+import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, unwatchFile, watchFile} from "node:fs";
+import type {Stats} from "node:fs";
 import {execSync} from "node:child_process";
 import {run_install} from "@packet-manager";
 import {embedded_docs} from "./src/docs-bundle.ts";
@@ -33,6 +34,7 @@ const main = async () =>
                 let should_show_tokens = false;
                 let should_show_ast = false;
                 let should_be_silent = false;
+                let should_watch = false;
                 const fleur_args: string[] = [];
 
                 for (let i = 1; i < args.length; i++)
@@ -58,6 +60,11 @@ const main = async () =>
                         should_be_silent = true;
                         continue;
                     }
+                    if (arg === '--watch')
+                    {
+                        should_watch = true;
+                        continue;
+                    }
                     if (!is_start && path === undefined)
                     {
                         path = arg;
@@ -68,119 +75,239 @@ const main = async () =>
                     }
                 }
 
-                const launch_config = load_project_config(process.cwd());
-                let requested_path: string;
-                let uses_default_entry = false;
+                const launch_dir = process.cwd();
 
-                if (is_start)
+                const resolve_execution = () =>
                 {
-                    if (!launch_config) return throw_exception({
-                        type:    "MissingArgument",
-                        message: "You must run 'fleur start' from a project with a fleur.json."
-                    });
-                    if (!launch_config.entry) return throw_exception({
-                        type:    "MissingArgument",
-                        message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field to run 'fleur start'.`
-                    });
-                    requested_path = launch_config.entry;
-                    uses_default_entry = true;
-                }
-                else if (path === undefined)
-                {
-                    return throw_exception({
-                        type:    "MissingArgument",
-                        message: "You must provide a .flr file."
-                    });
-                }
-                else
-                {
-                    requested_path = path;
-                }
+                    const launch_config = load_project_config(launch_dir);
+                    let requested_path: string;
+                    let base_dir = launch_dir;
 
-                const absolute_path = resolve_alias_path(requested_path, {
-                    base_dir:   uses_default_entry ? launch_config!.root_dir : process.cwd(),
-                    aliases:    launch_config?.aliases,
-                    alias_root: launch_config?.root_dir
-                });
-                const current_dir = node_path.dirname(absolute_path);
-                const file = Bun.file(absolute_path);
+                    if (is_start)
+                    {
+                        if (!launch_config) return throw_exception({
+                            type:    "MissingArgument",
+                            message: "You must run 'fleur start' from a project with a fleur.json."
+                        });
+                        if (!launch_config.entry) return throw_exception({
+                            type:    "MissingArgument",
+                            message: `'${launch_config.config_path}' does not define an 'entry'. Add an 'entry' field to run 'fleur start'.`
+                        });
+                        requested_path = launch_config.entry;
+                        base_dir = launch_config.root_dir;
+                    }
+                    else if (path === undefined)
+                    {
+                        return throw_exception({
+                            type:    "MissingArgument",
+                            message: "You must provide a .flr file."
+                        });
+                    }
+                    else
+                    {
+                        requested_path = path;
+                    }
 
-                if (!await file.exists()) return throw_exception({
+                    const absolute_path = resolve_alias_path(requested_path, {
+                        base_dir,
+                        aliases:    launch_config?.aliases,
+                        alias_root: launch_config?.root_dir
+                    });
+
+                    return {launch_config, requested_path, absolute_path};
+                };
+
+                const initial = resolve_execution();
+
+                if (!existsSync(initial.absolute_path)) return throw_exception({
                     type:     "InvalidArgument",
                     message:  "Invalid file path.",
-                    metadata: `\"${requested_path}\"`
+                    metadata: `\"${initial.requested_path}\"`
                 });
 
-                if (!(file?.name?.endsWith('.flr'))) return throw_exception({
+                if (!initial.absolute_path.endsWith('.flr')) return throw_exception({
                     type:    "InvalidArgument",
                     message: "You must provide a file with the '.flr' extension.",
                 });
 
-                // Run relative paths (files, os::change_cwd, ...) from the script's
-                // directory instead of wherever the fleur executable was launched.
-                process.chdir(current_dir);
+                let has_announced_config = false;
+                let last_target_path = initial.absolute_path;
+                let last_config_path = initial.launch_config?.config_path;
 
-                const project_config = load_project_config(current_dir) ?? launch_config;
-                const aliases = project_config?.aliases ?? {};
-                const alias_root = project_config?.root_dir ?? current_dir;
-                if (project_config && !should_be_silent)
+                const run_once = async (): Promise<boolean> =>
                 {
-                    console.log(`${ANSI.CYAN}'fleur.json' detected and loaded at "${project_config.config_path}"${ANSI.RESET}`);
-                }
+                    let source_text = "";
+                    let absolute_path = last_target_path;
 
-                let source_text = "";
-                try
-                {
-                    const bytes = await file.text();
-                    source_text = bytes;
-                    const tokens = tokenize(bytes);
-                    const parser = new Parser(tokens, {
-                        base_dir:   current_dir,
-                        aliases,
-                        alias_root,
-                        file_path:  absolute_path
-                    });
-                    const ast = parser.parse();
-
-                    if (should_show_tokens)
+                    try
                     {
-                        console.log(JSON.stringify(tokens, null, 2));
-                    }
+                        const resolved = resolve_execution();
+                        absolute_path = resolved.absolute_path;
+                        last_target_path = absolute_path;
+                        last_config_path = resolved.launch_config?.config_path;
 
-                    if (should_optimize)
-                    {
-                        ast.body = ast.body.map(stmt => optimize_statement(stmt));
-                    }
+                        if (!existsSync(absolute_path)) return throw_exception({
+                            type:     "InvalidArgument",
+                            message:  "Invalid file path.",
+                            metadata: `\"${resolved.requested_path}\"`
+                        });
 
-                    if (should_show_ast)
-                    {
-                        console.log(JSON.stringify(ast, null, 2));
-                    }
+                        if (!absolute_path.endsWith('.flr')) return throw_exception({
+                            type:    "InvalidArgument",
+                            message: "You must provide a file with the '.flr' extension.",
+                        });
 
-                    const env = create_global_env(fleur_args, current_dir, aliases, alias_root);
-                    env.source = bytes;
-                    env.file = absolute_path;
-                    interpret(ast, env);
-                }
-                catch (e)
-                {
-                    if (e instanceof FleurError)
-                    {
-                        const error = e.value as ErrorValue;
-                        if (error.line !== undefined && error.column !== undefined)
+                        const current_dir = node_path.dirname(absolute_path);
+
+                        // Run relative paths (files, os::change_cwd, ...) from the script's
+                        // directory instead of wherever the fleur executable was launched.
+                        process.chdir(current_dir);
+
+                        const project_config = load_project_config(current_dir) ?? resolved.launch_config;
+                        const aliases = project_config?.aliases ?? {};
+                        const alias_root = project_config?.root_dir ?? current_dir;
+                        if (project_config?.config_path) last_config_path = project_config.config_path;
+
+                        if (project_config && !should_be_silent && !has_announced_config)
                         {
-                            error.source ??= source_text;
-                            error.file ??= absolute_path;
+                            console.log(`${ANSI.CYAN}'fleur.json' detected and loaded at "${project_config.config_path}"${ANSI.RESET}`);
+                            has_announced_config = true;
                         }
-                        console.error(format_pretty_error(error));
-                        process.exit(1);
+
+                        reset_module_cache();
+
+                        const bytes = await Bun.file(absolute_path).text();
+                        source_text = bytes;
+                        const tokens = tokenize(bytes);
+                        const parser = new Parser(tokens, {
+                            base_dir:   current_dir,
+                            aliases,
+                            alias_root,
+                            file_path:  absolute_path
+                        });
+                        const ast = parser.parse();
+
+                        if (should_show_tokens)
+                        {
+                            console.log(JSON.stringify(tokens, null, 2));
+                        }
+
+                        if (should_optimize)
+                        {
+                            ast.body = ast.body.map(stmt => optimize_statement(stmt));
+                        }
+
+                        if (should_show_ast)
+                        {
+                            console.log(JSON.stringify(ast, null, 2));
+                        }
+
+                        const env = create_global_env(fleur_args, current_dir, aliases, alias_root);
+                        env.source = bytes;
+                        env.file = absolute_path;
+                        interpret(ast, env);
+                        return true;
                     }
-                    else
+                    catch (e)
                     {
-                        console.error(e);
-                        process.exit(1);
+                        if (e instanceof FleurError)
+                        {
+                            const error = e.value as ErrorValue;
+                            if (error.line !== undefined && error.column !== undefined)
+                            {
+                                error.source ??= source_text;
+                                error.file ??= absolute_path;
+                            }
+                            console.error(format_pretty_error(error));
+                        }
+                        else
+                        {
+                            console.error(e);
+                        }
+
+                        if (!should_watch) process.exit(1);
+                        return false;
+                    }
+                };
+
+                await run_once();
+
+                if (!should_watch) break;
+
+                let watched_paths = new Set<string>();
+                let rerun_timer: ReturnType<typeof setTimeout> | undefined;
+                let rerunning = false;
+                let rerun_pending = false;
+
+                function on_change(current: Stats, previous: Stats)
+                {
+                    if (current.mtimeMs === previous.mtimeMs && current.size === previous.size) return;
+                    schedule_rerun();
+                }
+
+                function refresh_watchers()
+                {
+                    const next_paths = new Set<string>();
+                    next_paths.add(last_target_path);
+                    if (last_config_path) next_paths.add(last_config_path);
+                    for (const module_path of get_loaded_module_paths()) next_paths.add(module_path);
+
+                    for (const watched_path of watched_paths)
+                    {
+                        if (!next_paths.has(watched_path)) unwatchFile(watched_path, on_change);
+                    }
+                    for (const next_path of next_paths)
+                    {
+                        if (!watched_paths.has(next_path)) watchFile(next_path, {interval: 100}, on_change);
+                    }
+
+                    watched_paths = next_paths;
+                }
+
+                async function rerun()
+                {
+                    if (rerunning)
+                    {
+                        rerun_pending = true;
+                        return;
+                    }
+
+                    rerunning = true;
+                    try
+                    {
+                        if (!should_be_silent) console.log(`${ANSI.CYAN}[fleur] Change detected, re-running...${ANSI.RESET}`);
+                        await run_once();
+                    }
+                    finally
+                    {
+                        rerunning = false;
+                        refresh_watchers();
+
+                        if (rerun_pending)
+                        {
+                            rerun_pending = false;
+                            schedule_rerun();
+                        }
                     }
                 }
+
+                function schedule_rerun()
+                {
+                    if (rerun_timer) clearTimeout(rerun_timer);
+                    rerun_timer = setTimeout(() =>
+                    {
+                        rerun_timer = undefined;
+                        void rerun();
+                    }, 100);
+                }
+
+                refresh_watchers();
+
+                if (!should_be_silent)
+                {
+                    console.log(`${ANSI.CYAN}[fleur] Watching ${watched_paths.size} file(s). Press Ctrl+C to stop.${ANSI.RESET}`);
+                }
+
                 break;
             }
             case 'check':
@@ -716,11 +843,11 @@ const main = async () =>
 
                 const commands = [
                     {
-                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast, --silent] [args...]', '  Executes a .flr file.'],
+                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast, --silent, --watch] [args...]', '  Executes a .flr file.'],
                         color: YELLOW
                     },
                     {
-                        cmd:   ['start', '[--optimize, --tokens, --ast] [args...]', '\t  Executes the project entry defined in fleur.json.'],
+                        cmd:   ['start', '[--optimize, --tokens, --ast, --silent, --watch] [args...]', '  Executes the project entry defined in fleur.json.'],
                         color: YELLOW
                     },
                     {

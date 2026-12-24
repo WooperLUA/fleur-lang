@@ -120,9 +120,20 @@ Use the `--ast` flag to show the program's AST:
 fleur run path/to/your/file.flr --ast
 ```
 
+#### Watch
+
+Use the `--watch` flag to re-run your script automatically whenever the main file, an imported module, or the project's `fleur.json` changes:
+
+```bash
+fleur run path/to/your/file.flr --watch
+fleur start --watch
+```
+
+If a run fails with an error, the watcher stays active so you can fix the file and save it to trigger another run. Watch mode works with the other flags, including `--optimize` and `--silent`.
+
 #### Silent
 
-Use the `--silent` flag to suppress CLI informational messages, such as the notice printed when a `fleur.json` is detected and loaded. This is useful in CI or when your program's output is consumed by another tool:
+Use the `--silent` flag to suppress CLI informational messages, such as the notice printed when a `fleur.json` is detected and loaded, or watch-mode rerun notices. This is useful in CI or when your program's output is consumed by another tool:
 
 ```bash
 fleur run path/to/your/file.flr --silent

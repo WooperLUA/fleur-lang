@@ -618,6 +618,16 @@ const execute_try_statement = (stmt: TryStatement, env: Environment): RuntimeVal
 
 const moduleCache = new Map<string, Record<string, RuntimeValue>>();
 const moduleTypeAliases = new Map<string, Set<string>>();
+const loadedModulePaths = new Set<string>();
+
+export const reset_module_cache = (): void =>
+{
+    moduleCache.clear();
+    moduleTypeAliases.clear();
+    loadedModulePaths.clear();
+};
+
+export const get_loaded_module_paths = (): string[] => [...loadedModulePaths];
 
 const execute_import_statement = (stmt: ImportStatement, env: Environment): RuntimeValue =>
 {
@@ -627,6 +637,7 @@ const execute_import_statement = (stmt: ImportStatement, env: Environment): Runt
         alias_root: env.alias_root
     });
     const target_dir = node_path.dirname(target_path);
+    loadedModulePaths.add(target_path);
 
     if (moduleCache.has(target_path))
     {
@@ -726,6 +737,7 @@ export const create_global_env = (
     alias_root: string = base_dir
 ): Environment =>
 {
+    reset_module_cache();
     configure_path_aliases(aliases, alias_root);
     const env = new Environment(undefined, base_dir, aliases, alias_root);
     setup_stdlib(env, args);
