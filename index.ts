@@ -32,6 +32,7 @@ const main = async () =>
                 let should_optimize = false;
                 let should_show_tokens = false;
                 let should_show_ast = false;
+                let should_be_silent = false;
                 const fleur_args: string[] = [];
 
                 for (let i = 1; i < args.length; i++)
@@ -50,6 +51,11 @@ const main = async () =>
                     if (arg === '--ast')
                     {
                         should_show_ast = true;
+                        continue;
+                    }
+                    if (arg === '--silent')
+                    {
+                        should_be_silent = true;
                         continue;
                     }
                     if (!is_start && path === undefined)
@@ -117,7 +123,7 @@ const main = async () =>
                 const project_config = load_project_config(current_dir) ?? launch_config;
                 const aliases = project_config?.aliases ?? {};
                 const alias_root = project_config?.root_dir ?? current_dir;
-                if (project_config)
+                if (project_config && !should_be_silent)
                 {
                     console.log(`${ANSI.CYAN}'fleur.json' detected and loaded at "${project_config.config_path}"${ANSI.RESET}`);
                 }
@@ -710,7 +716,7 @@ const main = async () =>
 
                 const commands = [
                     {
-                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast] [args...]', '  Executes a .flr file.'],
+                        cmd:   ['run', '[.flr file] [--optimize, --tokens, --ast, --silent] [args...]', '  Executes a .flr file.'],
                         color: YELLOW
                     },
                     {
@@ -742,6 +748,7 @@ const main = async () =>
                     const [name, arg, desc] = cmd;
                     console.log(`  ${color}${name!.padEnd(8)}${GRAY}${arg!.padEnd(24)}${RESET}${desc}`);
                 }
+                console.log(`${GRAY}-----------------------------------------------------------------${RESET}`);
                 break;
             }
             default:

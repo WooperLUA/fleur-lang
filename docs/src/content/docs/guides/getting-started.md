@@ -120,6 +120,15 @@ Use the `--ast` flag to show the program's AST:
 fleur run path/to/your/file.flr --ast
 ```
 
+#### Silent
+
+Use the `--silent` flag to suppress CLI informational messages, such as the notice printed when a `fleur.json` is detected and loaded. This is useful in CI or when your program's output is consumed by another tool:
+
+```bash
+fleur run path/to/your/file.flr --silent
+fleur start --silent
+```
+
 ### Checking a Script
 
 To lex and parse a `.flr` file for errors without executing it:
