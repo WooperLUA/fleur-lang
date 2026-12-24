@@ -41,6 +41,19 @@ const my_error = Error::new("Something went wrong"); // Runtime
 const my_precise_error = Error::new("Something went wrong again", "PreciseError"); // PreciseError
 ```
 
+### Properties
+
+| Property   | Type     | Description                                                      |
+|:-----------|:---------|:-----------------------------------------------------------------|
+| `message`  | `String` | The error message.                                               |
+| `type`     | `String` | The error type *(defaults to `Runtime`)*.                        |
+
+```flr
+const err = Error::new("Something went wrong", "PreciseError");
+io::print(err.message); // Something went wrong
+io::print(err.type);    // PreciseError
+```
+
 ### Methods
 
 | Method                   | Returns | Description                                                                              |

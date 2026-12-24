@@ -39,13 +39,25 @@ const r = Range::new(1, 10);
 const stepped = Range::new(1, 2, 10); // 1, 3, 5, 7, 9
 ```
 
+### Properties
+
+| Property | Type     | Description                                                    |
+|:---------|:---------|:---------------------------------------------------------------|
+| `start`  | `Number` | The start (first element) of the range.                        |
+| `end`    | `Number` | The end (last element) of the range.                           |
+| `step`   | `Number` | The step of the range *(defaults to `1` when not specified)*.  |
+
+```flr
+const r = 1..2..10;
+io::print(r.start); // 1
+io::print(r.end);   // 10
+io::print(r.step);  // 2
+```
+
 ### Methods
 
 | Method            | Returns   | Description                                                                 |
 |:------------------|:----------|:----------------------------------------------------------------------------|
-| `start()`         | `Number`  | Returns the start (first element) of the range.                             |
-| `end()`           | `Number`  | Returns the end (last element) of the range.                                |
-| `step()`          | `Number`  | Returns the step of the range (`1` if no step was specified).               |
 | `contains(value)` | `Boolean` | Returns `true` if the `value` is within the range (inclusive).              |
 | `reverse()`       | `Range`   | Reverses the range in-place (swaps start and end). Returns the range.       |
 | `reversed()`      | `Range`   | Return a new range being the original range reversed (swaps start and end). |

@@ -17,8 +17,9 @@ export const error: StructValue = {
                           check_arg_type(args[0]!, RuntimeValueType.String, "Error::new");
                           const msg = (args[0] as StringValue).value;
                           const error = {
-                              type:    RuntimeValueType.Error,
-                              message: msg,
+                              type:       RuntimeValueType.Error,
+                              error_type: "Runtime",
+                              message:    msg,
                           } as ErrorValue;
 
                           if (args.length == 2)

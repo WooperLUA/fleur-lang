@@ -1579,6 +1579,50 @@ const evaluate_member_expression = (expr: MemberExpression, env: Environment): R
         });
     }
 
+    if (object.type === RuntimeValueType.Error)
+    {
+        const error = object as ErrorValue;
+        const property = expr.property.name;
+
+        if (property === "message")
+        {
+            return {type: RuntimeValueType.String, value: error.message} as StringValue;
+        }
+        if (property === "type")
+        {
+            return {type: RuntimeValueType.String, value: error.error_type || "Runtime"} as StringValue;
+        }
+
+        throw_exception({
+            type:    "Runtime",
+            message: `Property '${property}' does not exist on Error. Available properties: message, type.`
+        });
+    }
+
+    if (object.type === RuntimeValueType.Range)
+    {
+        const range = object as RangeValue;
+        const property = expr.property.name;
+
+        if (property === "start")
+        {
+            return range.start;
+        }
+        if (property === "end")
+        {
+            return range.end;
+        }
+        if (property === "step")
+        {
+            return range.step ?? {type: RuntimeValueType.Number, value: 1};
+        }
+
+        throw_exception({
+            type:    "Runtime",
+            message: `Property '${property}' does not exist on Range. Available properties: start, end, step.`
+        });
+    }
+
     if (object.type !== RuntimeValueType.Struct)
     {
         throw_exception({
