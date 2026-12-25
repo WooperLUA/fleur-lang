@@ -132,3 +132,14 @@ export const resolve_runtime_path = (source: string): string =>
         alias_root:  active_alias_root
     });
 };
+
+export const resolve_runtime_alias = (source: string): string | null =>
+{
+    if (!match_path_alias(source, active_aliases)) return null;
+
+    return resolve_alias_path(source, {
+        base_dir:    process.cwd(),
+        aliases:     active_aliases,
+        alias_root:  active_alias_root
+    });
+};

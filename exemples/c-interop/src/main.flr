@@ -8,3 +8,4 @@ const cmath = ffi::open(cmath_path, {
 
 const result = cmath::add(6, 7);
 io::print(result);
+ffi::close(cmath);
