@@ -41,6 +41,34 @@ export const math: StructValue = {
                 type:  RuntimeValueType.Number,
                 value: Infinity
             }
+        ],
+        [
+            "EPSILON",
+            {
+                type:  RuntimeValueType.Number,
+                value: Number.EPSILON
+            }
+        ],
+        [
+            "SQRT2",
+            {
+                type:  RuntimeValueType.Number,
+                value: Math.SQRT2
+            }
+        ],
+        [
+            "LN2",
+            {
+                type:  RuntimeValueType.Number,
+                value: Math.LN2
+            }
+        ],
+        [
+            "LN10",
+            {
+                type:  RuntimeValueType.Number,
+                value: Math.LN10
+            }
         ]
     ]),
 
@@ -94,6 +122,56 @@ export const math: StructValue = {
                           check_arg_type(args[0]!, RuntimeValueType.Number, "math::abs");
                           const value = (args[0] as NumberValue).value
                           return {type: RuntimeValueType.Number, value: Math.abs(value)};
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "sign",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "math::sign");
+                          check_arg_type(args[0]!, RuntimeValueType.Number, "math::sign");
+                          const value = (args[0] as NumberValue).value;
+                          return {type: RuntimeValueType.Number, value: Math.sign(value)};
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "cbrt",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "math::cbrt");
+                          check_arg_type(args[0]!, RuntimeValueType.Number, "math::cbrt");
+                          const value = (args[0] as NumberValue).value;
+                          return {type: RuntimeValueType.Number, value: Math.cbrt(value)};
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "hypot",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          if (args.length === 0)
+                          {
+                              return throw_exception({
+                                  type:    "Runtime",
+                                  message: "math::hypot expects at least 1 argument.",
+                              });
+                          }
+
+                          const values = args.map((arg, index) =>
+                          {
+                              check_arg_type(arg, RuntimeValueType.Number, `math::hypot argument ${index + 1}`);
+                              return (arg as NumberValue).value;
+                          });
+
+                          return {type: RuntimeValueType.Number, value: Math.hypot(...values)};
                       },
             } as NativeFunctionValue,
         ],
@@ -314,6 +392,21 @@ export const math: StructValue = {
                           check_arg_type(args[0]!, RuntimeValueType.Number, "math::atan");
                           const value = (args[0] as NumberValue).value
                           return {type: RuntimeValueType.Number, value: Math.atan(value)};
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "atan2",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 2, "math::atan2");
+                          check_arg_type(args[0]!, RuntimeValueType.Number, "math::atan2");
+                          check_arg_type(args[1]!, RuntimeValueType.Number, "math::atan2");
+                          const y = (args[0] as NumberValue).value;
+                          const x = (args[1] as NumberValue).value;
+                          return {type: RuntimeValueType.Number, value: Math.atan2(y, x)};
                       },
             } as NativeFunctionValue,
         ],
