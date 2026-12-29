@@ -1087,6 +1087,8 @@ const evaluate_binary_expression = (expr: BinaryExpression, env: Environment): R
             return {type: RuntimeValueType.Boolean, value: is_equal(left, right)} as BooleanValue;
         case "!=":
             return {type: RuntimeValueType.Boolean, value: !is_equal(left, right)} as BooleanValue;
+        case "is":
+            return {type: RuntimeValueType.Boolean, value: left === right} as BooleanValue;
 
         case "<":
             if (left.type === RuntimeValueType.Number && right.type === RuntimeValueType.Number)

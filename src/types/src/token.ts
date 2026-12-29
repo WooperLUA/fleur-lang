@@ -30,6 +30,7 @@ export enum TokenKind {
     BSHL = "BSHL",
     BSHR = "BSHR",
     NOT = "NOT",
+    IS = "IS",
 
     IDENTIFIER = "IDENTIFIER",
     NUMBER = "NUMBER",

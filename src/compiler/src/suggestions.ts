@@ -32,6 +32,7 @@ const TOKEN_LEXEMES: Partial<Record<TokenKind, string>> = {
     [TokenKind.BSHL]: "bshl",
     [TokenKind.BSHR]: "bshr",
     [TokenKind.NOT]:  "not",
+    [TokenKind.IS]:   "is",
 
     [TokenKind.EQUAL]:             "==",
     [TokenKind.NOT_EQUAL]:         "!=",

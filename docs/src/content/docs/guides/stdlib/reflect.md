@@ -21,7 +21,6 @@ Metaprogramming and introspection for Structs and other data structures.
 | `identifier(struct)`   | `String`    | Returns the name of the Struct definition used to create the instance.                    |
 | `fields(struct_decl)`  | `Array`     | Returns an array of field names for a struct declaration.                                 |
 | `methods(struct_decl)` | `Array`     | Returns an array of method names for a struct declaration.                                |
-| `is(a, b)`             | `Boolean`   | Returns `true` if `a` and `b` are the exact same object in memory (reference equality).   |
 | `clone(ds)`            | `Any`       | Returns a deep copy of `ds` (supports `Struct`, `Array`, `Set`, `Map`, `Range`, `Error`). |
 
 :::note
@@ -83,10 +82,6 @@ io::print(reflect.methods::get(p, "is_not_origin"));   // true
 const props = reflect.methods::pairs(p);
 io::print(props); // { "is_origin": <Function: is_origin>, "is_not_origin": <Function: __lambda_0> }
 
-// Reference equality
-const p2 = p;
-io::print(reflect::is(p, p2)); // true
-
 // Deep cloning
 const p3 = reflect::clone(p); // or simply: const p3 = @p;
-io::print(reflect::is(p, p3)); // false
+io::print(p is p3); // false

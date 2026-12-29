@@ -1430,7 +1430,7 @@ export class Parser
     {
         let left = this.parse_relational(allow_struct);
 
-        while (this.peek().kind === TokenKind.EQUAL || this.peek().kind === TokenKind.NOT_EQUAL)
+        while (this.peek().kind === TokenKind.EQUAL || this.peek().kind === TokenKind.NOT_EQUAL || this.peek().kind === TokenKind.IS)
         {
             const operator = this.eat().value;
             const right = this.parse_relational(allow_struct);

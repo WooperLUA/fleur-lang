@@ -113,10 +113,13 @@ const union = Set::new(1, 2) + Set::new(2, 3); // Set(1, 2, 3)
 |:---------|:-------------------------|
 | `==`     | Equal to                 |
 | `!=`     | Not equal to             |
+| `is`     | Same reference           |
 | `<`      | Less than                |
 | `>`      | Greater than             |
 | `<=`     | Less than or equal to    |
 | `>=`     | Greater than or equal to |
+
+The `is` operator compares references, not values: `a is b` is `true` only when both operands are the exact same value in memory. This applies to primitives too, so two separately created values such as `1` and `1` are not identical. There is no `is not`; use `not (a is b)` instead.
 
 Comparisons can be chained, like in math. `1 < x < 5` is equivalent to `1 < x and x < 5`, but `x` is evaluated only
 once:

@@ -41,6 +41,7 @@ export const lexing_rules: Record<TokenKind, RegExp> = {
     [TokenKind.BSHL]: /^bshl\b/,
     [TokenKind.BSHR]: /^bshr\b/,
     [TokenKind.NOT]:  /^not\b/,
+    [TokenKind.IS]:   /^is\b/,
 
     // Identifiers and Literals
     [TokenKind.IDENTIFIER]: /^[a-zA-Z_][a-zA-Z0-9_]*/,
