@@ -229,7 +229,7 @@ export const str: StructValue = {
                           const replacement = (args[2] as StringValue).value
                           return {
                               type:  RuntimeValueType.String,
-                              value: string.replace(search, replacement)
+                              value: string.replaceAll(search, replacement)
                           } as StringValue
                       },
             } as NativeFunctionValue,

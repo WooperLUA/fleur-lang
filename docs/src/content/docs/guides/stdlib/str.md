@@ -22,7 +22,7 @@ as they are primitives.
 | `unicode(s)`                      | `Number`    | Returns the Unicode code point value of the string `s`. `s` must be of length 1 (a character).                                                           | 
 | `prefixed(s, prefix)`             | `Boolean`   | Returns `true` if `s` is prefixed with `prefix`.                                                                                                         | 
 | `suffixed(s, suffix)`             | `Boolean`   | Returns `true` if `s` is suffixed with `suffix`.                                                                                                         | 
-| `replace(s, search, replacement)` | `String`    | Returns a new string being `s` where the `search` string in `s` was replaced with the `replacement` string.                                              | 
+| `replace(s, search, replacement)` | `String`    | Returns a new string being `s` where every occurrence of the `search` string was replaced with the `replacement` string.                                 | 
 | `split(s, splitter)`              | `Array`     | Returns an array of strings containing the elements of `s` splitted each time the `splitter` was encountered.                                            |
 | `index(s, value)`                 | `String`    | Returns the index of the first element being the `value` from the string *or null if absent*.                                                            |
 | `format(s, ...values)`            | `String`    | Returns `s` with each `%` replaced by the next value. Use `\%` to insert a literal `%`. Throws if the number of values does not match the number of `%`. |

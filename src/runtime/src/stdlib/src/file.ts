@@ -205,6 +205,28 @@ export const file: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "is",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "file::is");
+                          check_arg_type(args[0]!, RuntimeValueType.String, "file::is");
+
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
+
+                          try
+                          {
+                              return {type: RuntimeValueType.Boolean, value: fs.statSync(path).isFile()} as BooleanValue;
+                          }
+                          catch
+                          {
+                              return {type: RuntimeValueType.Boolean, value: false} as BooleanValue;
+                          }
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
             "remove",
             {
                 type: RuntimeValueType.NativeFunction,
@@ -233,6 +255,61 @@ export const file: StructValue = {
                               throw_exception({
                                   type:    "Runtime",
                                   message: `Failed to remove file '${path}': ${e.message}`
+                              });
+                              return {type: RuntimeValueType.Null, value: null};
+                          }
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "copy",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 2, "file::copy");
+                          check_arg_type(args[0]!, RuntimeValueType.String, "file::copy");
+                          check_arg_type(args[1]!, RuntimeValueType.String, "file::copy");
+
+                          const old_path = resolve_runtime_path((args[0] as StringValue).value);
+                          const new_path = resolve_runtime_path((args[1] as StringValue).value);
+
+                          try
+                          {
+                              if (!fs.existsSync(old_path))
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot copy '${old_path}': File does not exist.`
+                                  });
+                              }
+
+                              if (fs.statSync(old_path).isDirectory())
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `'${old_path}' is a directory. Use dir::copy instead.`
+                                  });
+                              }
+
+                              if (fs.existsSync(new_path) && fs.statSync(new_path).isDirectory())
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot copy to '${new_path}': Target is an existing directory.`
+                                  });
+                              }
+
+                              fs.copyFileSync(old_path, new_path);
+                              return {type: RuntimeValueType.Null, value: null};
+                          }
+                          catch (e: any)
+                          {
+                              if (e.name === "FleurError") throw e;
+
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `Failed to copy '${old_path}' to '${new_path}': ${e.message}`
                               });
                               return {type: RuntimeValueType.Null, value: null};
                           }

@@ -30,6 +30,7 @@ Operating system and process information.
 |:----------------|:-------------------|:---------------------------------------------------------------------------|
 | `get(key)`      | `String` or `Null` | Returns the value of the environment variable `key`, or `null` if not set. |
 | `set(key, val)` | `Null`             | Sets the environment variable `key` to `val`.                              |
+| `remove(key)`   | `Null`             | Removes the environment variable `key`.                                    |
 
 ## Examples
 
@@ -52,4 +53,6 @@ if path != null {
 
 os.env::set("MY_VAR", "hello");
 io::print(os.env::get("MY_VAR")); // "hello"
+os.env::remove("MY_VAR");
+io::print(os.env::get("MY_VAR")); // null
 

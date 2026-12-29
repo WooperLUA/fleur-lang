@@ -18,7 +18,7 @@ const factorial = func(n: Number)
 const map = func(arr: Array, fn: Function or NativeFunction, idx: Number = 0, m_arr: Array = [])
   when idx {
     idx > arr::length() - 1 => m_arr;
-    else => map(arr, fn, idx + 1, m_arr::add(fn(arr[idx])));
+    else => map(arr, fn, idx + 1, arr[idx] |> fn |> m_arr::add);
   };
 
 const reverse = func(arr: Array, idx: Number = arr::length() - 1, r_arr: Array = [])
@@ -32,3 +32,7 @@ const take = func(arr: Array, n: Number, idx: Number = 0, t_arr: Array = [])
     n, idx >= arr::length() => t_arr;
     else => take(arr, n, idx + 1, t_arr::add(arr[idx]));
   };
+
+// const res = [1, 2, 3] |> map(func(x) x * 2)
+//   |> reverse
+//   |> take(2);

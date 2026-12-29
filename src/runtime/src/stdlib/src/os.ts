@@ -85,6 +85,19 @@ export const os: StructValue = {
                                   },
                         } as NativeFunctionValue,
                     ],
+                    [
+                        "remove",
+                        {
+                            type: RuntimeValueType.NativeFunction,
+                            call: (args: RuntimeValue[]) =>
+                                  {
+                                      check_args_length(args, 1, "os.env::remove");
+                                      check_arg_type(args[0]!, RuntimeValueType.String, "os.env::remove");
+                                      delete process.env[(args[0] as StringValue).value];
+                                      return {type: RuntimeValueType.Null, value: null};
+                                  },
+                        } as NativeFunctionValue,
+                    ],
                 ]),
                 is_immutable: true,
             }

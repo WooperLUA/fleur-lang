@@ -18,6 +18,26 @@ import type {
 import * as fs from "node:fs";
 import * as node_path from "node:path";
 
+const copy_directory = (source: string, target: string): void =>
+{
+    fs.mkdirSync(target, {recursive: true});
+
+    for (const entry of fs.readdirSync(source, {withFileTypes: true}))
+    {
+        const source_path = node_path.join(source, entry.name);
+        const target_path = node_path.join(target, entry.name);
+
+        if (entry.isDirectory())
+        {
+            copy_directory(source_path, target_path);
+        }
+        else
+        {
+            fs.copyFileSync(source_path, target_path);
+        }
+    }
+};
+
 export const dir: StructValue = {
     type:       RuntimeValueType.Struct,
     identifier: "dir",
@@ -105,6 +125,28 @@ export const dir: StructValue = {
             } as NativeFunctionValue,
         ],
         [
+            "is",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 1, "dir::is");
+                          check_arg_type(args[0]!, RuntimeValueType.String, "dir::is");
+
+                          const path = resolve_runtime_path((args[0] as StringValue).value);
+
+                          try
+                          {
+                              return {type: RuntimeValueType.Boolean, value: fs.statSync(path).isDirectory()} as BooleanValue;
+                          }
+                          catch
+                          {
+                              return {type: RuntimeValueType.Boolean, value: false} as BooleanValue;
+                          }
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
             "remove",
             {
                 type: RuntimeValueType.NativeFunction,
@@ -133,6 +175,80 @@ export const dir: StructValue = {
                               throw_exception({
                                   type:    "Runtime",
                                   message: `Failed to remove directory '${path}': ${e.message}`
+                              });
+                              return {type: RuntimeValueType.Null, value: null};
+                          }
+                      },
+            } as NativeFunctionValue,
+        ],
+        [
+            "copy",
+            {
+                type: RuntimeValueType.NativeFunction,
+                call: (args: RuntimeValue[]) =>
+                      {
+                          check_args_length(args, 2, "dir::copy");
+                          check_arg_type(args[0]!, RuntimeValueType.String, "dir::copy");
+                          check_arg_type(args[1]!, RuntimeValueType.String, "dir::copy");
+
+                          const old_path = resolve_runtime_path((args[0] as StringValue).value);
+                          const new_path = resolve_runtime_path((args[1] as StringValue).value);
+
+                          try
+                          {
+                              if (!fs.existsSync(old_path))
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot copy '${old_path}': Directory does not exist.`
+                                  });
+                              }
+
+                              if (fs.statSync(old_path).isFile())
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `'${old_path}' is a file. Use file::copy instead.`
+                                  });
+                              }
+
+                              const resolved_old = node_path.resolve(old_path);
+                              const resolved_new = node_path.resolve(new_path);
+
+                              if (resolved_old === resolved_new)
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot copy '${old_path}' onto itself.`
+                                  });
+                              }
+
+                              if (resolved_new.startsWith(resolved_old + node_path.sep))
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot copy '${old_path}' into itself.`
+                                  });
+                              }
+
+                              if (fs.existsSync(new_path) && fs.statSync(new_path).isFile())
+                              {
+                                  throw_exception({
+                                      type:    "Runtime",
+                                      message: `Cannot copy to '${new_path}': Target is an existing file.`
+                                  });
+                              }
+
+                              copy_directory(old_path, new_path);
+                              return {type: RuntimeValueType.Null, value: null};
+                          }
+                          catch (e: any)
+                          {
+                              if (e.name === "FleurError") throw e;
+
+                              throw_exception({
+                                  type:    "Runtime",
+                                  message: `Failed to copy '${old_path}' to '${new_path}': ${e.message}`
                               });
                               return {type: RuntimeValueType.Null, value: null};
                           }
