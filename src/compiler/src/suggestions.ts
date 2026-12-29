@@ -50,6 +50,7 @@ const TOKEN_LEXEMES: Partial<Record<TokenKind, string>> = {
     [TokenKind.QUESTION_QUESTION_ASSIGN]: "??=",
 
     [TokenKind.QUESTION_QUESTION]:        "??",
+    [TokenKind.PIPE]:                    "|>",
     [TokenKind.ASSIGN]:   "=",
     [TokenKind.LESS]:     "<",
     [TokenKind.GREATER]:  ">",

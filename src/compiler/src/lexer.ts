@@ -65,6 +65,7 @@ export const lexing_rules: Record<TokenKind, RegExp> = {
     [TokenKind.QUESTION_QUESTION_ASSIGN]: /^\?\?=/,
 
     [TokenKind.QUESTION_QUESTION]: /^\?\?/,
+    [TokenKind.PIPE]:             /^\|>/,
     [TokenKind.CARET]:             /^\^/,
 
     // Single-character Operators

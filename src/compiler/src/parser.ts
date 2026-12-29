@@ -1233,11 +1233,11 @@ export class Parser
 
     private parse_null_coalesce(allow_struct: boolean = true): Expression
     {
-        let left = this.parse_or(allow_struct);
+        let left = this.parse_pipe(allow_struct);
 
         while (this.match(TokenKind.QUESTION_QUESTION))
         {
-            const right = this.parse_or(allow_struct);
+            const right = this.parse_pipe(allow_struct);
             left = {
                 type:     NodeType.BinaryExpression,
                 line:     left.line,
@@ -1249,6 +1249,60 @@ export class Parser
         }
 
         return left;
+    }
+
+    private parse_pipe(allow_struct: boolean = true): Expression
+    {
+        let left = this.parse_or(allow_struct);
+
+        while (this.peek().kind === TokenKind.PIPE)
+        {
+            const pipe_token = this.eat();
+            const right = this.parse_or(allow_struct);
+            left = this.build_pipe_expression(left, right, pipe_token);
+        }
+
+        return left;
+    }
+
+    private build_pipe_expression(left: Expression, right: Expression, pipe_token: Token<any>): Expression
+    {
+        const location = {
+            line:   left.line ?? pipe_token.line,
+            column: left.column ?? pipe_token.column
+        };
+
+        if (right.type === NodeType.CallExpression)
+        {
+            const call = right as CallExpression;
+            return {
+                type:      NodeType.CallExpression,
+                ...location,
+                callee:    call.callee,
+                arguments: [left, ...call.arguments]
+            } as CallExpression;
+        }
+
+        if (
+            right.type === NodeType.Identifier ||
+            right.type === NodeType.MemberExpression ||
+            right.type === NodeType.StaticMemberExpression
+        )
+        {
+            return {
+                type:      NodeType.CallExpression,
+                ...location,
+                callee:    right,
+                arguments: [left]
+            } as CallExpression;
+        }
+
+        return throw_exception({
+            type:    "Parser",
+            message: "The right-hand side of '|>' must be a function call or callable name.",
+            line:    pipe_token.line,
+            column:  pipe_token.column
+        });
     }
 
     private parse_and(allow_struct: boolean = true): Expression
