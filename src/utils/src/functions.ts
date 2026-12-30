@@ -5,7 +5,7 @@ import {
     type RuntimeValue,
     RuntimeValueType
 } from "@types";
-import {Environment, evaluate, interpret} from "@runtime";
+import {Environment, evaluate, execute_compiled_statement} from "@runtime";
 
 export const call_fleur_function = (func: FunctionValue | NativeFunctionValue, args: RuntimeValue[], this_val?: RuntimeValue): RuntimeValue =>
 {
@@ -31,7 +31,7 @@ export const call_fleur_function = (func: FunctionValue | NativeFunctionValue, a
         call_env.declare(param.name, arg_val, false, param.type_annotation?.names);
     }
 
-    const result = interpret({type: "Program", body: [fn.body]} as any, call_env);
+    const result = execute_compiled_statement(fn.body, call_env);
 
     if (result.type === RuntimeValueType.Return)
     {
