@@ -7,7 +7,7 @@ Arrays (technically lists) are ordered, variable-sized collections that can hold
 
 ## Creation
 
-You can create arrays using literal syntax or the `Array::new` method.
+You can create arrays using literal syntax or the `Array::new` and `Array::from` constructors.
 
 :::note
 Using `const` to declare an Array makes the Array itself **immutable**. You will not be able to use methods that modify the array (like `add`, `pop`, or `insert`) or use bracket assignment.
@@ -17,14 +17,20 @@ Using `const` to declare an Array makes the Array itself **immutable**. You will
 const empty = [];
 const numbers = [1, 2, 3];
 const mixed = Array::new(1, "two", true);
+const from_range = Array::from(1..3);
 ```
+
+### Constructor
+
+| Member               | Returns | Description                                                                                                             |
+|:---------------------|:--------|:------------------------------------------------------------------------------------------------------------------------|
+| `Array::new(...args)` | `Array` | Creates a new array with optional initial elements.                                                                     |
+| `Array::from(other)`  | `Array` | Creates a new array from an existing Array, Set, or Range *(filling the array with the values of the range)*.           |
 
 ## Methods
 
 | Member                              | Return Type   | Description                                                                                                                                                                                       |
 |:------------------------------------|:--------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Array::new(...args)`               | `Array`       | Creates a new array with optional initial `args`.                                                                                                                                                 |
-| `Array::from(other)`                | `Array`       | Creates a new array from an existing Array, Set or Range *(that will fill the array with the values of the range)*.                                                                               |
 | `Array::concat(array, other_array)` | `Array`       | Returns a new array containing elements from both arrays.                                                                                                                                         |
 | `add(value)`                        | `Array`       | Appends an element to the end. Returns the array.                                                                                                                                                 |
 | `insert(index, value)`              | `Array`       | Inserts an element at a specific index. Returns the array.                                                                                                                                        |

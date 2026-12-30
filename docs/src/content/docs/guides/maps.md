@@ -32,12 +32,17 @@ const colors_alt = Map::new([
 ]);
 ```
 
+### Constructor
+
+| Member               | Returns | Description                                                                        |
+|:---------------------|:--------|:-----------------------------------------------------------------------------------|
+| `Map::new(initial?)` | `Map`   | Creates a new map, optionally initialized with an array of `[key, value]` tuples.  |
+| `Map::from(other)`   | `Map`   | Creates a new map from an existing `Struct` instance's properties.                 |
+
 ## Methods
 
 | Member                        | Return Type | Description                                                                        |
 |:------------------------------|:------------|:-----------------------------------------------------------------------------------|
-| `Map::new(initial?)`          | `Map`       | Creates a new map, optionally initialized with an array of `[key, value]` tuples.  |
-| `Map::from(other)`            | `Map`       | Creates a new map from an existing `Struct` instance's properties.                 |
 | `Map::concat(map, other_map)` | `Map`       | Returns a new map containing the keys and values from both maps *(no duplicates)*. |
 | `set(key, value)`             | `Map`       | Associates the specified value with the key. Returns the map.                      |
 | `get(key)`                    | `Any`       | Returns the value associated with the key *or null if absent*.                     |

@@ -29,20 +29,43 @@ export default defineConfig({
                     label: 'Guides',
                     items: [
                         {label: 'Getting Started', slug: 'guides/getting-started'},
-                        {label: 'Language Basics', slug: 'guides/basics'},
-                        {label: 'Control Flow', slug: 'guides/control-flow'},
+                        {
+                            label: 'Language Basics', items: [
+                                {label: 'Variables', slug: 'guides/variables'},
+                                {label: 'Data Types', slug: 'guides/data-types'},
+                                {label: 'Operators', slug: 'guides/operators'},
+                                {label: 'Deep Equality', slug: 'guides/deep-equality'},
+                                {label: 'Clone Operator', slug: 'guides/clone-operator'},
+                                {label: 'Pipe Operator', slug: 'guides/pipe-operator'},
+                                {label: 'Null Coalescing', slug: 'guides/null-coalescing'},
+                            ]
+                        },
+                        {
+                            label: 'Control Flow', items: [
+                                {label: 'Conditionals', slug: 'guides/conditionals'},
+                                {label: 'When', slug: 'guides/when'},
+                                {label: 'Loops', slug: 'guides/loops'},
+                                {label: 'Error Handling', slug: 'guides/error-handling'},
+                            ]
+                        },
                         {label: 'Functions & Procedures', slug: 'guides/functions'},
-                        {label: 'Packet Manager', slug: 'guides/packet-manager'},
+                        {label: 'Modules & Imports', slug: 'guides/modules'},
+                        {label: 'Type Annotations', slug: 'guides/type-annotations'},
+                        {
+                            label: 'Packet Manager', items: [
+                                {label: 'Overview', slug: 'guides/packet-manager'},
+                                {label: 'Project Setup', slug: 'guides/packet-manager/project-setup'},
+                                {label: 'Dependencies', slug: 'guides/packet-manager/dependencies'},
+                                {label: 'Imports & Aliases', slug: 'guides/packet-manager/aliases'},
+                                {label: 'Versioning & Publishing', slug: 'guides/packet-manager/versioning'},
+                            ]
+                        },
                         {
                             label: 'Data Structures', items: [
                                 {label: 'Arrays', slug: 'guides/arrays'},
                                 {label: 'Sets', slug: 'guides/sets'},
                                 {label: 'Maps', slug: 'guides/maps'},
                                 {label: 'Structs', slug: 'guides/structs'},
-                            ]
-                        },
-                        {
-                            label: 'Built-in Structs / Literals', items: [
                                 {label: 'Ranges', slug: 'guides/ranges'},
                                 {label: 'Errors', slug: 'guides/errors'},
                             ]
@@ -52,8 +75,8 @@ export default defineConfig({
                                 {label: 'Overview', slug: 'guides/stdlib'},
                                 {label: 'crypto', slug: 'guides/stdlib/crypto'},
                                 {label: 'dir', slug: 'guides/stdlib/dir'},
+                                {label: 'encoding', slug: 'guides/stdlib/encoding'},
                                 {label: 'ffi', slug: 'guides/stdlib/ffi'},
-                                {label: 'file', slug: 'guides/stdlib/file'},
                                 {label: 'file', slug: 'guides/stdlib/file'},
                                 {label: 'http', slug: 'guides/stdlib/http'},
                                 {label: 'io', slug: 'guides/stdlib/io'},
@@ -68,14 +91,6 @@ export default defineConfig({
                                 {label: 'tui', slug: 'guides/stdlib/tui'},
                                 {label: 'types', slug: 'guides/stdlib/types'},
                                 {label: 'yaml', slug: 'guides/stdlib/yaml'},
-                            ]
-                        },
-                        {
-                            label: 'Advanced Features', items: [
-                                {label: 'Deep Equality', slug: 'guides/deep-equality'},
-                                {label: 'Modules & Imports', slug: 'guides/modules'},
-                                {label: 'Error Handling', slug: 'guides/errors'},
-                                {label: 'Type Annotations', slug: 'guides/type-annotations'},
                             ]
                         },
                     ],

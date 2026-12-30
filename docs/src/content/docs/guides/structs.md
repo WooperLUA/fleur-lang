@@ -5,26 +5,42 @@ description: Custom data structures in fleur.
 
 Structs allow you to define custom data types with named properties and methods.
 
-## Definition and Literal Creation
-
-:::note
-Using `const` to declare an instance of struct makes it **immutable**. You will not be able to modify its properties or call methods that attempt to modify `this`.
-:::
-
+## Definition
 
 ```flr
 struct Point {
     x,
     y
 }
+```
 
+## Constructor
+
+:::note
+Using `const` to declare an instance of struct makes it **immutable**. You will not be able to modify its properties or call methods that attempt to modify `this`.
+:::
+
+Structs can be instantiated using literal syntax. All defined properties must be provided:
+
+```flr
 const p = Point { x: 10, y: 20 };
 io::print(p.x); // 10
 ```
-:::note
-Not providing all defined properties when instantiating the Struct will result in an error, using the [::new](#static-methods-and-constructors) constructor method is a good way to hide
-properties you don't want the user to define themselves.
-:::
+
+To customize construction or hide properties you don't want the user to define themselves, define a `::new` method on the struct. Only `::new` can be called directly on a struct definition; other static methods are not supported.
+
+```flr
+struct User {
+    name,
+    age
+}
+
+User::new(name, age) {
+    return User { name: name, age: age };
+}
+
+const u = User::new("Alex", 25);
+```
 
 ## Accessing Members: `.` vs `::`
 
@@ -43,21 +59,6 @@ Point::move(dx, dy) {
 var p = Point { x: 10, y: 20 };
 io::print(p.x);    // Access property with .
 p::move(5, 5);     // Call method with ::
-```
-
-## Static Methods and Constructors
-
-Structs support a very limited form of static methods. **Only the `::new` method can be called directly on the Struct definition.** This is typically used as a constructor.
-
-```flr
-User::new(name, age) {
-    return User { name: name, age: age };
-}
-
-// Allowed
-const u = User::new("Alex", 25);
-
-// Not Allowed: You cannot define or call other static methods like User::do_something()
 ```
 
 ## Instance Methods

@@ -1,11 +1,11 @@
 ---
 title: Type Annotations
-description: Type Annotations in fleur.
+description: Optional runtime type annotations in fleur.
 ---
 
 fleur supports optional type annotations for variables, struct fields, and functions. These annotations help catch type mismatches at runtime.
 
-### Variable Annotations
+## Variable Annotations
 
 You can annotate variables during declaration using the `: Type` syntax.
 
@@ -19,7 +19,7 @@ const instance: Struct = A {};
 
 If a value of a different type is assigned, fleur will throw a runtime error.
 
-### Struct Field Annotations
+## Struct Field Annotations
 
 Struct fields can be annotated to ensure that instances are created with the correct data types.
 
@@ -33,7 +33,7 @@ const alice = User { name: "Alice", age: 30 };
 // const bob = User { name: "Bob", age: "thirty" }; // Error: age must be a Number
 ```
 
-### Function and Procedure Annotations
+## Function and Procedure Annotations
 
 Functions can have annotations for both parameters and return values.
 
@@ -49,7 +49,7 @@ proc greet(name: String) {
 
 If a parameter type or the return type does not match the annotation, an error is thrown.
 
-### The `Any` Type
+## The `Any` Type
 
 The special `Any` type accepts any value, effectively disabling type checking for that variable or parameter. This is useful when you need maximum flexibility.
 
@@ -65,8 +65,9 @@ data = [1, 2, 3];       // OK
 func log(value: Any) {
     io::print(value);
 }
+```
 
-### Custom Types
+## Custom Types
 
 You can use your own structs as type annotations.
 
@@ -78,7 +79,7 @@ func distance(p: Point): Number {
 }
 ```
 
-### Union Types
+## Union Types
 
 By using the `or` operator, you can specify that a value is either a type or another type.
 
@@ -86,7 +87,7 @@ By using the `or` operator, you can specify that a value is either a type or ano
 const numb_or_str: Number or String = 6; // or "6"
 ```
 
-### Type Aliases
+## Type Aliases
 
 Use `type` to give a name to an existing type or union. Aliases are expanded by the parser wherever they are used, so they cost nothing at runtime.
 
@@ -119,4 +120,3 @@ import [Callable] in "./types.flr";
 
 const callback: Callable = func() => io::print("called");
 ```
-

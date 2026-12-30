@@ -202,8 +202,11 @@ See the [extension repository](https://github.com/WooperLUA/fleur-lang-language-
 
 ## Next Steps
 
-- [Language Basics](/fleur-lang/guides/basics/)
-- [Control Flow](/fleur-lang/guides/control-flow/)
+- [Variables](/fleur-lang/guides/variables/)
+- [Data Types](/fleur-lang/guides/data-types/)
+- [Operators](/fleur-lang/guides/operators/)
+- [Conditionals](/fleur-lang/guides/conditionals/)
+- [Loops](/fleur-lang/guides/loops/)
 - [Functions & Procedures](/fleur-lang/guides/functions/)
 - [Modules & Imports](/fleur-lang/guides/modules/)
 - [Packet Manager](/fleur-lang/guides/packet-manager/)

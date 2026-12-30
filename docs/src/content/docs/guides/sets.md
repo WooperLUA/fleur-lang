@@ -25,14 +25,22 @@ const fixed_set = Set::new(1, 2, 3);
 // Set literal syntax
 const literal_set = #[1, 2, 3];
 const deduplicated = #[1, 2, 1, 3]; // Set(1, 2, 3)
+
+// Create a set from a range
+const from_range = Set::from(1..3); // Set(1, 2, 3)
 ```
+
+### Constructor
+
+| Member             | Returns | Description                                                                                                       |
+|:-------------------|:--------|:------------------------------------------------------------------------------------------------------------------|
+| `Set::new(...args)` | `Set`   | Creates a new set with optional initial elements.                                                                 |
+| `Set::from(other)`  | `Set`   | Creates a new set from an existing Array, Set, or Range *(filling the set with the values of the range)*.         |
 
 ## Methods
 
 | Member                                | Return Type   | Description                                                                                                                                                     |
 |:--------------------------------------|:--------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Set::new(...args)`                   | `Set`         | Creates a new set with optional initial `args`.                                                                                                                 |
-| `Set::from(other)`                    | `Set`         | Creates a new set from an existing Array, Set or Range *(that will fill the set with the values of the range)*.                                                 |
 | `Set::concat(set, other_set)`         | `Set`         | Returns a new set containing elements from both sets.                                                                                                           |
 | `add(value)`                          | `Set`         | Adds a value to the set if it doesn't already exist. Returns the set.                                                                                           |
 | `remove(value)`                       | `Set`         | Removes a value from the set. Returns the set.                                                                                                                  |

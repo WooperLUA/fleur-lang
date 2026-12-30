@@ -24,7 +24,7 @@ Metaprogramming and introspection for Structs and other data structures.
 | `clone(ds)`            | `Any`       | Returns a deep copy of `ds` (supports `Struct`, `Array`, `Set`, `Map`, `Range`, `Error`). |
 
 :::note
-`@x` is shorthand for `reflect::clone(x)`, see [Clone Operator](/guides/basics).
+`@x` is shorthand for `reflect::clone(x)`, see [Clone Operator](/fleur-lang/guides/clone-operator/).
 :::
 
 ### `reflect.properties`
