@@ -11,14 +11,228 @@ import {tokenize, Parser, optimize_statement} from "@compiler";
 import {interpret, create_global_env, get_loaded_module_paths, reset_module_cache, start_repl} from "@runtime";
 import {type ErrorValue} from "@types";
 import * as node_path from "node:path";
-import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, unwatchFile, watchFile} from "node:fs";
+import {
+    chmodSync,
+    closeSync,
+    existsSync,
+    fstatSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    readSync,
+    renameSync,
+    rmSync,
+    unwatchFile,
+    watchFile,
+    writeSync
+} from "node:fs";
 import type {Stats} from "node:fs";
+import * as node_os from "node:os";
 import {execSync} from "node:child_process";
 import {run_install} from "@packet-manager";
 import {embedded_docs} from "./src/docs-bundle.ts";
 
+type EmbeddedScript = {
+    source: string;
+    file: string;
+    optimize?: boolean;
+};
+
+const EMBEDDED_MAGIC = "FLEUR-EMBEDDED-SCRIPT-v1";
+const EMBEDDED_TRAILER_SIZE = 8 + EMBEDDED_MAGIC.length;
+
+const read_embedded_script = (): EmbeddedScript | null =>
+{
+    try
+    {
+        const fd = openSync(process.execPath, "r");
+        try
+        {
+            const stat = fstatSync(fd);
+            if (stat.size < EMBEDDED_TRAILER_SIZE) return null;
+
+            const trailer = Buffer.allocUnsafe(EMBEDDED_TRAILER_SIZE);
+            readSync(fd, trailer, 0, EMBEDDED_TRAILER_SIZE, stat.size - EMBEDDED_TRAILER_SIZE);
+            if (trailer.toString("utf8", 8) !== EMBEDDED_MAGIC) return null;
+
+            const payload_size = Number(trailer.readBigUInt64LE(0));
+            if (!Number.isSafeInteger(payload_size) || payload_size <= 0 || payload_size > stat.size - EMBEDDED_TRAILER_SIZE)
+            {
+                return null;
+            }
+
+            const payload = Buffer.allocUnsafe(payload_size);
+            readSync(fd, payload, 0, payload_size, stat.size - EMBEDDED_TRAILER_SIZE - payload_size);
+            const parsed = JSON.parse(payload.toString("utf8"));
+            if (parsed && typeof parsed.source === "string" && typeof parsed.file === "string")
+            {
+                return parsed as EmbeddedScript;
+            }
+            return null;
+        }
+        finally
+        {
+            closeSync(fd);
+        }
+    }
+    catch
+    {
+        return null;
+    }
+};
+
+const run_embedded_script = async (script: EmbeddedScript) =>
+{
+    const exe_dir = node_path.dirname(process.execPath);
+    const project_config = load_project_config(exe_dir);
+    const aliases = project_config?.aliases ?? {};
+    const alias_root = project_config?.root_dir ?? exe_dir;
+    const source_text = script.source;
+    const file_path = script.file;
+
+    try
+    {
+        reset_module_cache();
+
+        const tokens = tokenize(source_text);
+        const parser = new Parser(tokens, {
+            base_dir:   exe_dir,
+            aliases,
+            alias_root,
+            file_path
+        });
+        const ast = parser.parse();
+
+        if (script.optimize)
+        {
+            ast.body = ast.body.map(stmt => optimize_statement(stmt));
+        }
+
+        const env = create_global_env(Bun.argv.slice(2), exe_dir, aliases, alias_root);
+        env.source = source_text;
+        env.file = file_path;
+        interpret(ast, env);
+    }
+    catch (e)
+    {
+        if (e instanceof FleurError)
+        {
+            const error = e.value as ErrorValue;
+            if (error.line !== undefined && error.column !== undefined)
+            {
+                error.source ??= source_text;
+                error.file ??= file_path;
+            }
+            console.error(format_pretty_error(error));
+        }
+        else
+        {
+            console.error(e);
+        }
+        process.exit(1);
+    }
+};
+
+const is_compiled_runtime = (): boolean =>
+{
+    const main = String(Bun.main ?? "").replace(/\\/g, "/");
+    return main.includes("~BUN") || main.includes("$bunfs");
+};
+
+const build_runtime_executable = (): { path: string; cleanup: boolean } =>
+{
+    if (is_compiled_runtime())
+    {
+        return {path: process.execPath, cleanup: false};
+    }
+
+    const extension = process.platform === "win32" ? ".exe" : "";
+    const temp_path = node_path.join(node_os.tmpdir(), `fleur-build-runtime-${process.pid}-${Date.now()}${extension}`);
+    const repo_root = import.meta.dir;
+    const entry_path = node_path.join(repo_root, "index.ts");
+    const result = Bun.spawnSync([process.execPath, "build", "--compile", `--outfile=${temp_path}`, entry_path], {
+        cwd:      repo_root,
+        stdout:   "pipe",
+        stderr:   "pipe",
+    });
+
+    if (result.exitCode !== 0)
+    {
+        rmSync(temp_path, {force: true});
+        const stderr = result.stderr.toString();
+        const stdout = result.stdout.toString();
+        throw new Error(`Failed to build the fleur runtime executable.\n${stderr || stdout}`);
+    }
+
+    return {path: temp_path, cleanup: true};
+};
+
+const append_embedded_script = (source_path: string, output_path: string, payload: EmbeddedScript) =>
+{
+    const resolved_source = node_path.resolve(source_path);
+    const resolved_output = node_path.resolve(output_path);
+    if (resolved_source === resolved_output)
+    {
+        throw new Error("Refusing to overwrite the running fleur executable.");
+    }
+
+    const payload_bytes = Buffer.from(JSON.stringify(payload), "utf8");
+    const trailer = Buffer.allocUnsafe(EMBEDDED_TRAILER_SIZE);
+    trailer.writeBigUInt64LE(BigInt(payload_bytes.length), 0);
+    trailer.write(EMBEDDED_MAGIC, 8, "utf8");
+
+    mkdirSync(node_path.dirname(resolved_output), {recursive: true});
+
+    const temp_output = `${resolved_output}.tmp-${process.pid}-${Date.now()}`;
+    const source_fd = openSync(resolved_source, "r");
+    const output_fd = openSync(temp_output, "w");
+
+    try
+    {
+        const buffer = Buffer.allocUnsafe(1024 * 1024);
+        let position = 0;
+        while (true)
+        {
+            const read = readSync(source_fd, buffer, 0, buffer.length, position);
+            if (read <= 0) break;
+            writeSync(output_fd, buffer, 0, read);
+            position += read;
+        }
+        writeSync(output_fd, payload_bytes);
+        writeSync(output_fd, trailer);
+    }
+    finally
+    {
+        closeSync(source_fd);
+        closeSync(output_fd);
+    }
+
+    try
+    {
+        rmSync(resolved_output, {force: true});
+        renameSync(temp_output, resolved_output);
+    }
+    catch (e)
+    {
+        rmSync(temp_output, {force: true});
+        throw e;
+    }
+
+    if (process.platform !== "win32")
+    {
+        chmodSync(resolved_output, 0o755);
+    }
+};
+
 const main = async () =>
 {
+    const embedded_script = read_embedded_script();
+    if (embedded_script)
+    {
+        await run_embedded_script(embedded_script);
+        return;
+    }
+
     const cmd = Bun.argv[2]
     const args = Bun.argv.slice(2)
     try
@@ -308,6 +522,116 @@ const main = async () =>
                     console.log(`${ANSI.CYAN}[fleur] Watching ${watched_paths.size} file(s). Press Ctrl+C to stop.${ANSI.RESET}`);
                 }
 
+                break;
+            }
+            case 'build':
+            {
+                let output_arg: string | undefined;
+                let should_optimize = false;
+
+                for (let i = 1; i < args.length; i++)
+                {
+                    const arg = args[i]!;
+                    if (arg === '--optimize')
+                    {
+                        should_optimize = true;
+                    }
+                    else if (arg === '--output')
+                    {
+                        const next = args[++i];
+                        if (!next) return throw_exception({
+                            type:    "MissingArgument",
+                            message: "Option '--output' requires an output path."
+                        });
+                        output_arg = next;
+                    }
+                    else
+                    {
+                        return throw_exception({
+                            type:     "InvalidArgument",
+                            message:  `Unexpected argument.`,
+                            metadata: arg
+                        });
+                    }
+                }
+
+                const project_config = load_project_config(process.cwd());
+                if (!project_config) return throw_exception({
+                    type:    "MissingArgument",
+                    message: "You must run 'fleur build' from a project with a fleur.json."
+                });
+
+                if (!project_config.entry) return throw_exception({
+                    type:    "MissingArgument",
+                    message: `'${project_config.config_path}' does not define an 'entry'. Add an 'entry' field to build the project.`
+                });
+
+                const project_name = project_config.name ?? node_path.basename(project_config.root_dir);
+                const aliases = project_config.aliases;
+                const alias_root = project_config.root_dir;
+                const absolute_path = resolve_alias_path(project_config.entry, {
+                    base_dir:   alias_root,
+                    aliases,
+                    alias_root
+                });
+
+                if (!absolute_path.endsWith('.flr')) return throw_exception({
+                    type:    "InvalidArgument",
+                    message: "The project entry must be a '.flr' file.",
+                });
+
+                if (!existsSync(absolute_path)) return throw_exception({
+                    type:     "InvalidArgument",
+                    message:  "Invalid file path.",
+                    metadata: `\"${project_config.entry}\"`
+                });
+
+                const source_text = await Bun.file(absolute_path).text();
+                const current_dir = node_path.dirname(absolute_path);
+
+                try
+                {
+                    const tokens = tokenize(source_text);
+                    const parser = new Parser(tokens, {
+                        base_dir:   current_dir,
+                        aliases,
+                        alias_root,
+                        file_path:  absolute_path
+                    });
+                    parser.parse();
+                }
+                catch (e)
+                {
+                    if (e instanceof FleurError)
+                    {
+                        const error = e.value as ErrorValue;
+                        error.source ??= source_text;
+                        error.file ??= absolute_path;
+                        console.error(format_pretty_error(error));
+                        process.exit(1);
+                    }
+                    throw e;
+                }
+
+                const extension = process.platform === "win32" ? ".exe" : "";
+                const default_output = node_path.join("out", `${project_name}${extension}`);
+                const output_path = node_path.resolve(process.cwd(), output_arg ?? default_output);
+
+                const runtime = build_runtime_executable();
+                try
+                {
+                    append_embedded_script(runtime.path, output_path, {
+                        source:   source_text,
+                        file:     absolute_path,
+                        optimize: should_optimize || undefined,
+                    });
+                }
+                finally
+                {
+                    if (runtime.cleanup) rmSync(runtime.path, {force: true});
+                }
+
+                console.log(`${ANSI.GREEN}Successfully built '${output_path}'${ANSI.RESET}`);
                 break;
             }
             case 'check':
@@ -848,6 +1172,10 @@ const main = async () =>
                     },
                     {
                         cmd:   ['start', '[--optimize, --tokens, --ast, --silent, --watch] [args...]', '  Executes the project entry defined in fleur.json.'],
+                        color: YELLOW
+                    },
+                    {
+                        cmd:   ['build', '[--output path] [--optimize]', '  Packages the project entry into a standalone executable.'],
                         color: YELLOW
                     },
                     {

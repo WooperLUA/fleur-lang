@@ -4,6 +4,7 @@ import * as node_path from "node:path";
 export type ProjectConfig = {
     config_path: string;
     root_dir: string;
+    name?: string;
     aliases: Record<string, string>;
     entry?: string;
 };
@@ -39,6 +40,7 @@ export const load_project_config = (start_dir: string = process.cwd()): ProjectC
 
     const root_dir = node_path.dirname(config_path);
     const aliases: Record<string, string> = {};
+    let name: string | undefined;
     let entry: string | undefined;
 
     try
@@ -46,6 +48,11 @@ export const load_project_config = (start_dir: string = process.cwd()): ProjectC
         const parsed = JSON.parse(node_fs.readFileSync(config_path, "utf-8"));
         if (parsed && typeof parsed === "object")
         {
+            if (typeof parsed.name === "string" && parsed.name.trim().length > 0)
+            {
+                name = parsed.name.trim();
+            }
+
             if (typeof parsed.entry === "string" && parsed.entry.trim().length > 0)
             {
                 entry = parsed.entry;
@@ -65,7 +72,7 @@ export const load_project_config = (start_dir: string = process.cwd()): ProjectC
         // Ignore parse errors and fall back to empty defaults.
     }
 
-    return {config_path, root_dir, aliases, entry};
+    return {config_path, root_dir, name, aliases, entry};
 };
 
 export const match_path_alias = (source: string, aliases: Record<string, string>): {alias: string; target: string} | null =>

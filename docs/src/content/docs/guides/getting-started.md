@@ -74,6 +74,28 @@ To execute a `.flr` file:
 fleur run path/to/your/file.flr
 ```
 
+### Building an Executable
+
+To package a project with the Fleur runtime into a standalone executable, run `fleur build` from a project containing a `fleur.json` with an `entry`:
+
+```bash
+fleur build
+```
+
+The executable is written to `./out` and named after the project's `name` field in `fleur.json` (`out/<name>.exe` on Windows and `out/<name>` on other platforms). The `entry` field determines which file is embedded and run. Use `--output` to choose a different output path, and `--optimize` to apply AST optimisations to the embedded entry:
+
+```bash
+fleur build --output dist/my-app --optimize
+```
+
+The executable contains the Fleur runtime and the entry script source, so it can be run without Bun or the original `.flr` file. Script arguments work as usual:
+
+```bash
+./my-app arg1 arg2
+```
+
+Imports are resolved relative to the executable's directory, so any modules used by the script should be placed next to the executable. Runtime errors still report the original script source and file name.
+
 ### Starting a Project
 
 To run the `entry` configured in the nearest `fleur.json`:
